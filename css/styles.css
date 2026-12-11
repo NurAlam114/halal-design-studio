@@ -616,3 +616,6 @@ img,canvas{max-width:100%}
 .logo-upload-actions{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
 .logo-file-btn{cursor:pointer;margin-bottom:0!important}
 .brand-logo{object-fit:contain;padding:4px}
+
+.brandmark-logo{height:52px;width:auto;display:block}
+@media(max-width:640px){.brandmark-logo{height:40px}}
