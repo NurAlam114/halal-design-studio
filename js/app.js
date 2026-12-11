@@ -1,0 +1,778 @@
+/* Halal Design Studio (হালাল ডিজাইন স্টুডিও) — prompt-command app.
+   Flow: স্টাইল বাছুন → লিখুন → কমান্ড কপি করুন (ChatGPT/Gemini-তে পেস্ট).
+   State (brands, favourites, history, trial) lives in localStorage. */
+(function () {
+  'use strict';
+
+  var Styles = window.DSPromptStyles;
+  var Cmd = window.DSCommand;
+  var Suggest = window.DSProductSuggestions;
+  var FREE_COMMANDS = 5;
+  var BN = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+
+  function bn(n) { return String(n).replace(/\d/g, function (d) { return BN[+d]; }); }
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* ---------- state ---------- */
+  var store = {
+    get: function (k, fallback) {
+      try { var v = localStorage.getItem('ds2-' + k); return v ? JSON.parse(v) : fallback; }
+      catch (e) { return fallback; }
+    },
+    set: function (k, v) {
+      try { localStorage.setItem('ds2-' + k, JSON.stringify(v)); return true; }
+      catch (e) { return false; } /* quota full — caller decides */
+    }
+  };
+
+  var state = {
+    category: 'সব',
+    query: '',
+    favOnly: false,
+    favs: store.get('favs', []),
+    brands: store.get('brands', []),
+    activeBrandId: store.get('activeBrandId', ''),
+    history: store.get('history', []),
+    used: store.get('used', 0),
+    member: store.get('member', false),
+    styleId: store.get('styleId', Styles.STYLES[18].id),
+    commandStale: true,
+    returnToWrite: false
+  };
+  if (!state.brands.length) {
+    state.brands = [{
+      id: 'brand-1', name: 'আমার শপ', tagline: '', phone: '', web: '',
+      color1: '#0e7a5f', color2: '#f5b301', logo: '', setupDone: false
+    }];
+    state.activeBrandId = 'brand-1';
+    persistBrands();
+  }
+  function persistBrands() {
+    var ok = store.set('brands', state.brands);
+    store.set('activeBrandId', state.activeBrandId);
+    return ok;
+  }
+  function activeBrand() {
+    for (var i = 0; i < state.brands.length; i++) if (state.brands[i].id === state.activeBrandId) return state.brands[i];
+    return state.brands[0];
+  }
+  function currentStyle() { return Styles.byId(state.styleId); }
+
+  /* ---------- toast ---------- */
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+
+  function copyText(text, okMsg) {
+    function done() { toast(okMsg || 'কপি হয়েছে!'); }
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); }
+      catch (e) { toast('কপি হয়নি — লেখাটা সিলেক্ট করে নিজে কপি করুন'); }
+      document.body.removeChild(ta);
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, fallback);
+    } else fallback();
+  }
+
+  /* ---------- trial / membership ---------- */
+  function renderTrial() {
+    var left = Math.max(0, FREE_COMMANDS - state.used);
+    $('trialPill').innerHTML = state.member
+      ? 'মেম্বারশিপ চালু ✓'
+      : 'ফ্রি কমান্ড বাকি: <strong>' + bn(left) + '</strong>';
+    $('trialPill').classList.toggle('member', !!state.member);
+    $('generateHint').textContent = state.member
+      ? 'মেম্বারশিপ চালু — আনলিমিটেড কমান্ড তৈরি করুন।'
+      : 'ফ্রি ট্রায়ালে ' + bn(left) + 'টা কমান্ড বাকি। তারপর বছরে ৳৩৯৯ মেম্বারশিপ।';
+  }
+  function openMembership(text) {
+    if (text) $('membershipText').textContent = text;
+    $('membershipModal').hidden = false;
+  }
+  function closeMembership() { $('membershipModal').hidden = true; }
+
+  /* ---------- style catalogue ---------- */
+  /* Realistic finished-poster sample thumbnails: each style has an
+     explicit sample whose subject matches its name/headline
+     (js/prompt-styles.js SAMPLE_MAP) — 124 styles, 124 distinct samples. */
+  function sampleUrl(file) {
+    var path = 'assets/samples/' + file + '.webp';
+    return (window.DS_SAMPLE_DATA && window.DS_SAMPLE_DATA[path]) || path;
+  }
+  function sampleFor(style) { return sampleUrl(style.sample); }
+  function stylePreviewHTML(style) {
+    var src = sampleFor(style);
+    return '<img class="sp-img" src="' + src + '" alt="' + esc(style.name) +
+      ' স্টাইলে বানানো ডিজাইনের উদাহরণ" width="640" height="640" loading="lazy" decoding="async"' +
+      ' onerror="this.onerror=null;this.src=\'' + src + '\'">';
+  }
+
+  function renderCategories() {
+    var counts = Styles.countByCategory();
+    var wrap = $('catPills');
+    wrap.innerHTML = '';
+    Styles.CATEGORIES.forEach(function (cat) {
+      var n = cat === 'সব' ? Styles.STYLES.length : (counts[cat] || 0);
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cat-pill' + (state.category === cat ? ' active' : '');
+      b.textContent = cat + ' (' + bn(n) + ')';
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', state.category === cat ? 'true' : 'false');
+      b.addEventListener('click', function () { state.category = cat; renderCategories(); renderStyles(true); });
+      wrap.appendChild(b);
+    });
+  }
+
+  function renderStyles(resetScroll) {
+    var list = Styles.search(state.query, state.category, state.favs, state.favOnly);
+    var grid = $('styleGrid');
+    grid.innerHTML = '';
+    $('styleEmpty').hidden = list.length > 0;
+    $('catalogueCount').textContent = bn(Styles.STYLES.length) + 'টি প্রিমিয়াম স্টাইল — এই তালিকায় ' + bn(list.length) + 'টি। বক্সের ভেতরে স্ক্রল করে সব দেখুন, পছন্দেরটায় ক্লিক করলেই লেখার ধাপে যাবেন।';
+    $('catalogueScrollHint').textContent = list.length > 6
+      ? bn(list.length) + 'টি স্টাইল — বক্সের ভেতরে স্ক্রল করে সব দেখুন ↓'
+      : bn(list.length) + 'টি স্টাইল দেখাচ্ছে।';
+    if (resetScroll) $('catalogueBox').scrollTop = 0;
+    list.forEach(function (style) {
+      var isFav = state.favs.indexOf(style.id) !== -1;
+      var card = document.createElement('article');
+      card.className = 'style-card' + (style.id === state.styleId ? ' selected' : '');
+      card.innerHTML =
+        '<button type="button" class="style-main" aria-label="' + esc(style.name) + ' স্টাইল বাছুন">' +
+          '<span class="style-preview">' + stylePreviewHTML(style) + '</span>' +
+          '<span class="style-name">' + esc(style.name) + '</span>' +
+          '<span class="style-cat">' + esc(style.category) + '</span>' +
+          '<span class="style-headline">“' + esc(style.headline) + '”</span>' +
+        '</button>' +
+        '<button type="button" class="fav-btn' + (isFav ? ' on' : '') + '" aria-label="ফেভারিট" aria-pressed="' + isFav + '">' + (isFav ? '♥' : '♡') + '</button>';
+      card.querySelector('.style-main').addEventListener('click', function () { selectStyle(style.id, true); });
+      card.querySelector('.fav-btn').addEventListener('click', function () {
+        var i = state.favs.indexOf(style.id);
+        if (i === -1) state.favs.push(style.id); else state.favs.splice(i, 1);
+        store.set('favs', state.favs);
+        renderStyles();
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  function selectStyle(id, scroll) {
+    state.styleId = id;
+    store.set('styleId', id);
+    var style = currentStyle();
+    $('selectedStyleName').textContent = style.name;
+    $('selectedStyleTitle').textContent = style.name + ' · ' + style.category;
+    $('selectedStyleMeta').textContent = 'মুড: ' + style.mood;
+    $('selectedStylePreview').innerHTML = stylePreviewHTML(style);
+    renderChips();
+    renderStyles();
+    markStale();
+    updateCaption();
+    if (scroll) $('write').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  var GENERIC_SUBS = [
+    'মানসম্মত পণ্য, সারা দেশে ক্যাশ অন ডেলিভারি।',
+    'অর্ডার করতে এখনই ইনবক্স করুন।',
+    'পরিবারের সবার জন্য যত্নে বাছাই করা।'
+  ];
+
+  function chipRow(wrapId, label, texts, targetId) {
+    var wrap = $(wrapId);
+    wrap.innerHTML = '<span class="chip-label">' + esc(label) + '</span>';
+    texts.forEach(function (text) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip';
+      b.textContent = text;
+      b.addEventListener('click', function () {
+        $(targetId).value = text;
+        if (targetId === 'fHeadline') updateHeadlineCount();
+        markStale(); updateCaption();
+      });
+      wrap.appendChild(b);
+    });
+  }
+
+  /* Suggestions follow the product name first (মধু → honey headlines,
+     ব্লেন্ডার → blender headlines); unknown product falls back to the
+     selected style's category. Placeholders follow the same source,
+     so kettle text never shows for other products. */
+  function renderChips() {
+    var style = currentStyle();
+    var found = Suggest ? Suggest.match($('fProduct').value) : null;
+    if (found) {
+      chipRow('headlineChips', 'প্রোডাক্ট অনুযায়ী সাজেশন:', found.headlines, 'fHeadline');
+      chipRow('subChips', 'সাব-লাইন সাজেশন:', found.subs, 'fSub');
+      $('fHeadline').placeholder = 'যেমন: ' + found.headlines[0];
+      $('fSub').placeholder = 'যেমন: ' + found.subs[0];
+    } else {
+      var chips = (Styles.HEADLINE_CHIPS[style.category] || []).concat([style.headline]);
+      chipRow('headlineChips', 'সাজেশন:', chips, 'fHeadline');
+      chipRow('subChips', 'সাব-লাইন সাজেশন:', GENERIC_SUBS, 'fSub');
+      $('fHeadline').placeholder = 'যেমন: ' + style.headline;
+      $('fSub').placeholder = 'যেমন: ' + GENERIC_SUBS[0];
+    }
+  }
+
+  function updateHeadlineCount() {
+    var words = $('fHeadline').value.trim().split(/\s+/).filter(Boolean).length;
+    var el = $('headlineCount');
+    if (!words) { el.textContent = ''; el.classList.remove('warn'); return; }
+    if (words <= 6) {
+      el.textContent = 'এখন ' + bn(words) + ' শব্দ — ঠিক আছে ✓';
+      el.classList.remove('warn');
+    } else {
+      el.textContent = 'এখন ' + bn(words) + ' শব্দ — একটু ছোট করলে ডিজাইন আরো সুন্দর হবে।';
+      el.classList.add('warn');
+    }
+  }
+
+  /* ---------- write form / command ---------- */
+  function formInput() {
+    var brand = activeBrand();
+    return {
+      brand: brand ? brand.name : '',
+      product: $('fProduct').value,
+      headline: $('fHeadline').value,
+      sub: $('fSub').value,
+      halal: true, /* permanent — halal can never be switched off */
+      hasLogo: !!(brand && brand.logo),
+      tagline: brand ? brand.tagline : '',
+      priceOn: $('fPriceOn').checked,
+      price: $('fPrice').value,
+      oldPrice: $('fOldPrice').value,
+      extra: $('fExtra').value,
+      phone: brand ? brand.phone : '',
+      web: brand ? brand.web : '',
+      category: currentStyle().category
+    };
+  }
+
+  function markStale() {
+    state.commandStale = true;
+    if ($('commandText').value) {
+      $('commandState').textContent = 'লেখা বদলেছে — আবার “কমান্ড তৈরি করুন” চাপুন';
+      $('commandCopy').disabled = true;
+    }
+  }
+
+  function updateCaption() {
+    $('captionText').value = Cmd.buildCaption(formInput());
+  }
+
+  function generateCommand() {
+    var input = formInput();
+    if (!input.headline.trim()) { toast('আগে একটা হেডলাইন লিখুন'); $('fHeadline').focus(); return; }
+    if (!state.member && state.used >= FREE_COMMANDS) {
+      openMembership('আপনার ' + bn(FREE_COMMANDS) + 'টা ফ্রি কমান্ড শেষ। বছরে মাত্র ৳৩৯৯-এ আনলিমিটেড কমান্ড, সব স্টাইল আর একাধিক ব্র্যান্ড পাবেন।');
+      return;
+    }
+    var style = currentStyle();
+    var command = Cmd.buildCommand(style, input);
+    $('commandText').value = command;
+    $('commandCopy').disabled = false;
+    state.commandStale = false;
+    $('commandState').textContent = 'রেডি — কপি করে ChatGPT-তে ছবিসহ পেস্ট করুন';
+    $('commandHint').textContent = input.hasLogo
+      ? 'মনে রাখুন: কমান্ডের সাথে প্রোডাক্টের ছবি আর আপনার লোগো — দুটোই অ্যাটাচ করতে হবে। লোগোটা নিচের “লোগো ডাউনলোড করুন” বাটন থেকে নামিয়ে নিন।'
+      : 'মনে রাখুন: কমান্ডের সাথে প্রোডাক্টের ছবি অ্যাটাচ করতে হবে। ব্র্যান্ড সেটআপে লোগো দিলে ডিজাইনে আপনার আসল লোগোটাই প্রিমিয়ামভাবে বসবে।';
+
+    if (!state.member) { state.used += 1; store.set('used', state.used); }
+    state.history.unshift({
+      id: 'h-' + Date.now(),
+      at: new Date().toISOString(),
+      styleId: style.id,
+      styleName: style.name,
+      brand: input.brand,
+      product: input.product,
+      headline: input.headline,
+      command: command,
+      input: input
+    });
+    state.history = state.history.slice(0, 60);
+    store.set('history', state.history);
+    renderTrial();
+    renderHistory();
+    updateCaption();
+    $('command').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast('কমান্ড রেডি! এখন কপি করুন');
+  }
+
+  /* ---------- fix-it prompts ---------- */
+  function renderFix() {
+    var grid = $('fixGrid');
+    grid.innerHTML = '';
+    Cmd.FIX_PROMPTS.forEach(function (fix) {
+      var card = document.createElement('article');
+      card.className = 'fix-card';
+      card.innerHTML = '<h4>' + esc(fix.title) + '</h4><p class="hint">' + esc(fix.hint) + '</p>' +
+        '<button type="button" class="btn btn-ghost btn-sm">ঠিক করুন কমান্ড কপি</button>';
+      card.querySelector('button').addEventListener('click', function () {
+        copyText(fix.text, '“ঠিক করুন” কমান্ড কপি হয়েছে — একই চ্যাটে পেস্ট করুন');
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  /* ---------- brands ---------- */
+  function brandIsSetUp(brand) {
+    return !!brand && (brand.setupDone || (brand.name && brand.name !== 'আমার শপ'));
+  }
+
+  function flash(el) {
+    if (!el) return;
+    el.classList.remove('flash');
+    void el.offsetWidth; /* restart animation */
+    el.classList.add('flash');
+    setTimeout(function () { el.classList.remove('flash'); }, 3400);
+  }
+
+  /* Write-form brand field: saved brand name shown plainly, one clear
+     setup button; the switch dropdown only appears with 2+ brands. */
+  function renderBrandSelect() {
+    var sel = $('brandSelect');
+    sel.innerHTML = '';
+    state.brands.forEach(function (b) {
+      var o = document.createElement('option');
+      o.value = b.id; o.textContent = b.name;
+      if (b.id === state.activeBrandId) o.selected = true;
+      sel.appendChild(o);
+    });
+    var brand = activeBrand();
+    var setUp = brandIsSetUp(brand);
+    var logoImg = $('brandCurrentLogo');
+    if (brand && brand.logo) { logoImg.src = brand.logo; logoImg.hidden = false; }
+    else { logoImg.removeAttribute('src'); logoImg.hidden = true; }
+    renderLogoDownload();
+    var nameEl = $('brandCurrentName');
+    nameEl.textContent = setUp ? brand.name : 'এখনো ব্র্যান্ড সেটআপ করা হয়নি';
+    nameEl.classList.toggle('not-set', !setUp);
+    $('brandSetupBtn').textContent = setUp ? 'ব্র্যান্ড বদলান' : 'আপনার ব্র্যান্ডের নাম দিন';
+    $('brandFieldHint').textContent = setUp
+      ? (brand.logo
+          ? 'আপনার লোগো আর ব্র্যান্ডের তথ্য সেভ করা আছে — ডিজাইনে লোগোটা হুবহু, প্রিমিয়ামভাবে বসবে।'
+          : 'ব্র্যান্ডের নাম সেভ করা আছে। লোগো যোগ করলে ডিজাইনে আপনার আসল লোগোটাই প্রিমিয়ামভাবে বসবে।')
+      : 'ব্র্যান্ডের লোগো, নাম আর প্রয়োজনীয় তথ্য একবার দিয়ে রাখুন — ভালো আউটপুটের জন্য এগুলোই ডিজাইনে সুন্দরভাবে বসে যাবে। একবার সেটআপ করলেই সেভ হয়ে থাকবে।';
+    $('brandSwitchWrap').hidden = state.brands.length < 2;
+  }
+
+  /* From the write form: scroll down to brand setup, highlight it,
+     focus the name field. Save returns to the write form. */
+  function goToBrandSetup() {
+    state.returnToWrite = true;
+    openBrandForm(activeBrand(), true);
+  }
+
+  /* Step 3: let the customer download the saved logo to attach it
+     in ChatGPT/Gemini alongside the product photo. */
+  function renderLogoDownload() {
+    var brand = activeBrand();
+    var btn = $('logoDownloadBtn');
+    var hint = $('attachLogoHint');
+    if (!btn || !hint) return;
+    if (brand && brand.logo) {
+      btn.hidden = false;
+      hint.textContent = 'আপনার লোগো সেভ করা আছে: ChatGPT/Gemini-তে প্রোডাক্টের ছবির পাশাপাশি এই লোগোটাও অ্যাটাচ করুন — ডিজাইনে হুবহু এই লোগোটাই প্রিমিয়ামভাবে বসবে।';
+    } else {
+      btn.hidden = true;
+      hint.textContent = 'টিপস: ব্র্যান্ড সেটআপে লোগো সেভ করে রাখলে এখান থেকে ডাউনলোড করে প্রোডাক্টের ছবির সাথে অ্যাটাচ করতে পারবেন, আর ডিজাইনে আপনার আসল লোগোটাই বসবে।';
+    }
+  }
+  function downloadLogo() {
+    var brand = activeBrand();
+    if (!brand || !brand.logo) { toast('আগে ব্র্যান্ড সেটআপে লোগো দিন'); return; }
+    var m = /^data:image\/(\w+)/.exec(brand.logo);
+    var ext = m ? (m[1] === 'jpeg' ? 'jpg' : m[1]) : 'png';
+    var a = document.createElement('a');
+    a.href = brand.logo;
+    a.download = 'brand-logo.' + ext;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    toast('লোগো ডাউনলোড হচ্ছে — ChatGPT-তে প্রোডাক্টের ছবির সাথে অ্যাটাচ করুন');
+  }
+
+  function renderBrands() {
+    renderBrandSelect();
+    var grid = $('brandGrid');
+    grid.innerHTML = '';
+    state.brands.forEach(function (b) {
+      var card = document.createElement('article');
+      card.className = 'brand-card' + (b.id === state.activeBrandId ? ' active' : '');
+      card.innerHTML =
+        (b.logo ? '<img class="brand-logo" src="' + b.logo + '" alt="">' :
+          '<span class="brand-dot" style="background:linear-gradient(135deg,' + esc(b.color1) + ',' + esc(b.color2) + ')"></span>') +
+        '<div class="brand-info"><strong>' + esc(b.name) + '</strong>' +
+        (b.tagline ? '<span>' + esc(b.tagline) + '</span>' : '') +
+        (b.phone || b.web ? '<span class="hint">' + esc([b.phone, b.web].filter(Boolean).join(' · ')) + '</span>' : '') +
+        '</div>' +
+        '<div class="brand-actions">' +
+          (b.id === state.activeBrandId ? '<span class="chip chip-on">ব্যবহার হচ্ছে</span>' :
+            '<button type="button" class="btn btn-ghost btn-sm" data-act="use">ব্যবহার করুন</button>') +
+          '<button type="button" class="btn btn-ghost btn-sm" data-act="edit">বদলান</button>' +
+          (state.brands.length > 1 ? '<button type="button" class="btn btn-ghost btn-sm" data-act="del">মুছুন</button>' : '') +
+        '</div>';
+      card.querySelectorAll('button').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var act = btn.getAttribute('data-act');
+          if (act === 'use') {
+            state.activeBrandId = b.id; persistBrands(); renderBrands(); markStale(); updateCaption();
+            toast('ব্র্যান্ড বদলে গেছে: ' + b.name);
+          } else if (act === 'edit') {
+            state.returnToWrite = false;
+            openBrandForm(b, true);
+          } else if (act === 'del') {
+            state.brands = state.brands.filter(function (x) { return x.id !== b.id; });
+            if (state.activeBrandId === b.id) state.activeBrandId = state.brands[0].id;
+            persistBrands(); renderBrands(); markStale(); updateCaption();
+          }
+        });
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  var pendingLogo = '';
+  function openBrandForm(brand, highlight) {
+    $('brandForm').hidden = false;
+    $('brandFormTitle').textContent = !brand ? 'নতুন ব্র্যান্ড'
+      : brandIsSetUp(brand) ? 'ব্র্যান্ড বদলান' : 'আপনার ব্র্যান্ডের নাম দিন';
+    $('bId').value = brand ? brand.id : '';
+    /* placeholder brand: leave the name empty so the user types their own */
+    $('bName').value = brand && brandIsSetUp(brand) ? brand.name : '';
+    $('bTagline').value = brand ? brand.tagline : '';
+    $('bPhone').value = brand ? brand.phone : '';
+    $('bWeb').value = brand ? brand.web : '';
+    $('bColor1').value = brand ? brand.color1 : '#0e7a5f';
+    $('bColor2').value = brand ? brand.color2 : '#f5b301';
+    pendingLogo = brand ? (brand.logo || '') : '';
+    $('bLogo').value = '';
+    renderLogoPreview();
+    $('brandForm').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (highlight) flash($('brandForm'));
+    setTimeout(function () {
+      $('bName').focus({ preventScroll: true });
+      $('bName').select();
+    }, 650);
+  }
+
+  function renderLogoPreview() {
+    var img = $('bLogoPreview'), empty = $('bLogoEmpty');
+    if (pendingLogo) { img.src = pendingLogo; img.hidden = false; empty.hidden = true; }
+    else { img.removeAttribute('src'); img.hidden = true; empty.hidden = false; }
+    $('bLogoRemove').hidden = !pendingLogo;
+    $('bLogoPickBtn').textContent = pendingLogo ? 'লোগো বদলান' : 'লোগো আপলোড করুন';
+  }
+
+  /* Downscale the logo to max 512px before saving (localStorage quota),
+     keeping transparency. Falls back to the raw file if canvas fails. */
+  function processLogoFile(file, done) {
+    var reader = new FileReader();
+    reader.onerror = function () { done(''); };
+    reader.onload = function () {
+      var raw = String(reader.result || '');
+      var img = new Image();
+      img.onerror = function () { done(raw); };
+      img.onload = function () {
+        try {
+          var max = 512;
+          var scale = Math.min(1, max / Math.max(img.width, img.height));
+          var w = Math.max(1, Math.round(img.width * scale));
+          var h = Math.max(1, Math.round(img.height * scale));
+          var canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          var out = canvas.toDataURL('image/png');
+          if (out.length > 600000) out = canvas.toDataURL('image/webp', 0.9);
+          done(out);
+        } catch (e) { done(raw); }
+      };
+      img.src = raw;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  /* ---------- history ---------- */
+  function renderHistory() {
+    var list = $('historyList');
+    list.innerHTML = '';
+    $('historyEmpty').hidden = state.history.length > 0;
+    state.history.forEach(function (h) {
+      var row = document.createElement('article');
+      row.className = 'history-row';
+      var when = '';
+      try { when = new Date(h.at).toLocaleDateString('bn-BD'); } catch (e) {}
+      row.innerHTML =
+        '<div class="history-info"><strong>' + esc(h.headline || h.styleName) + '</strong>' +
+        '<span class="hint">' + esc(h.styleName) + (h.brand ? ' · ' + esc(h.brand) : '') + (when ? ' · ' + esc(when) : '') + '</span></div>' +
+        '<div class="brand-actions">' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-act="copy">কমান্ড কপি</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-act="open">আবার খুলুন</button>' +
+          '<button type="button" class="btn btn-ghost btn-sm" data-act="del">মুছুন</button>' +
+        '</div>';
+      row.querySelectorAll('button').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var act = btn.getAttribute('data-act');
+          if (act === 'copy') copyText(h.command, 'কমান্ড কপি হয়েছে!');
+          else if (act === 'del') {
+            state.history = state.history.filter(function (x) { return x.id !== h.id; });
+            store.set('history', state.history); renderHistory();
+          } else if (act === 'open') {
+            var inp = h.input || {};
+            $('fProduct').value = inp.product || '';
+            $('fHeadline').value = inp.headline || '';
+            $('fSub').value = inp.sub || '';
+            $('fPriceOn').checked = !!inp.priceOn;
+            $('priceFields').hidden = !inp.priceOn;
+            $('fPrice').value = inp.price || '';
+            $('fOldPrice').value = inp.oldPrice || '';
+            $('fExtra').value = inp.extra || '';
+            selectStyle(h.styleId, false);
+            updateHeadlineCount();
+            $('commandText').value = h.command;
+            $('commandCopy').disabled = false;
+            state.commandStale = false;
+            $('commandState').textContent = 'হিস্ট্রি থেকে খোলা হয়েছে — কপি করতে পারবেন';
+            updateCaption();
+            $('write').scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      });
+      list.appendChild(row);
+    });
+  }
+
+  /* ---------- bonus template tool ---------- */
+  var bonusImg = null;
+  function renderBonus() {
+    if (!window.DSTemplates || !window.DSRender) return;
+    var tpl = window.DSTemplates.byId($('bonusTemplate').value);
+    var brand = activeBrand();
+    window.DSRender.drawDesign($('bonusCanvas'), tpl, {
+      product: $('bonusProduct').value,
+      headline: $('bonusHeadline').value || tpl.name,
+      sub: '', price: '', oldPrice: '', points: []
+    }, brand || {}, { productImg: bonusImg });
+  }
+  function initBonus() {
+    if (!window.DSTemplates) return;
+    var sel = $('bonusTemplate');
+    window.DSTemplates.TEMPLATES.forEach(function (t) {
+      var o = document.createElement('option');
+      o.value = t.id; o.textContent = t.name + ' · ' + t.category;
+      sel.appendChild(o);
+    });
+    ['bonusTemplate', 'bonusProduct', 'bonusHeadline'].forEach(function (id) {
+      $(id).addEventListener('input', renderBonus);
+      $(id).addEventListener('change', renderBonus);
+    });
+    $('bonusProductInput').addEventListener('change', function (ev) {
+      var file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        bonusImg = img;
+        $('bonusUploadLabel').textContent = 'ছবি দেওয়া হয়েছে: ' + file.name;
+        renderBonus();
+      };
+      img.src = url;
+    });
+    $('bonusDownload').addEventListener('click', function () {
+      renderBonus();
+      var a = document.createElement('a');
+      a.download = 'halal-design-studio-template.png';
+      a.href = $('bonusCanvas').toDataURL('image/png');
+      a.click();
+      toast('PNG ডাউনলোড হচ্ছে');
+    });
+    renderBonus();
+  }
+
+  /* ---------- before/after comparison slider ---------- */
+  function initCompare() {
+    var box = $('compareSlider'), range = $('compareRange');
+    if (!box || !range) return;
+    function setPos(pct) {
+      pct = Math.max(0, Math.min(100, pct));
+      box.style.setProperty('--pos', pct + '%');
+      range.value = pct;
+      box.classList.toggle('at-start', pct <= 2);
+      box.classList.toggle('at-end', pct >= 98);
+    }
+    function posFromEvent(ev) {
+      var r = box.getBoundingClientRect();
+      return r.width ? ((ev.clientX - r.left) / r.width) * 100 : 50;
+    }
+    var dragging = false;
+    box.addEventListener('pointerdown', function (ev) {
+      dragging = true;
+      if (box.setPointerCapture) { try { box.setPointerCapture(ev.pointerId); } catch (e) {} }
+      setPos(posFromEvent(ev));
+      ev.preventDefault();
+    });
+    box.addEventListener('pointermove', function (ev) { if (dragging) setPos(posFromEvent(ev)); });
+    ['pointerup', 'pointercancel'].forEach(function (t) {
+      box.addEventListener(t, function () { dragging = false; });
+    });
+    range.addEventListener('input', function () { setPos(parseFloat(range.value)); });
+    setPos(50);
+  }
+
+  /* ---------- wire up ---------- */
+  function init() {
+    initCompare();
+    renderCategories();
+    renderStyles();
+    selectStyle(state.styleId, false);
+    renderBrands();
+    renderHistory();
+    renderFix();
+    renderTrial();
+    updateCaption();
+    initBonus();
+
+    $('styleSearch').addEventListener('input', function (ev) { state.query = ev.target.value; renderStyles(true); });
+    $('favToggle').addEventListener('click', function () {
+      state.favOnly = !state.favOnly;
+      $('favToggle').setAttribute('aria-pressed', state.favOnly ? 'true' : 'false');
+      $('favToggle').classList.toggle('on', state.favOnly);
+      renderStyles(true);
+    });
+
+    ['fProduct', 'fHeadline', 'fSub', 'fPrice', 'fOldPrice', 'fExtra'].forEach(function (id) {
+      $(id).addEventListener('input', function () { markStale(); updateCaption(); });
+    });
+    /* product name drives headline/sub suggestions + placeholders live */
+    $('fProduct').addEventListener('input', renderChips);
+    $('fHeadline').addEventListener('input', updateHeadlineCount);
+    updateHeadlineCount();
+    /* halal checkbox is disabled + always checked in the HTML; no listener, no off switch */
+    $('logoDownloadBtn').addEventListener('click', downloadLogo);
+    $('fPriceOn').addEventListener('change', function () {
+      $('priceFields').hidden = !$('fPriceOn').checked;
+      markStale(); updateCaption();
+    });
+    $('brandSelect').addEventListener('change', function (ev) {
+      state.activeBrandId = ev.target.value;
+      persistBrands(); renderBrands(); markStale(); updateCaption(); renderBonus();
+    });
+
+    $('generateBtn').addEventListener('click', generateCommand);
+    $('commandCopy').addEventListener('click', function () {
+      if (state.commandStale || !$('commandText').value) { toast('আগে কমান্ড তৈরি করুন'); return; }
+      copyText($('commandText').value, 'কমান্ড কপি হয়েছে! ChatGPT-তে ছবিসহ পেস্ট করুন');
+    });
+    $('captionCopy').addEventListener('click', function () {
+      copyText($('captionText').value, 'ক্যাপশন কপি হয়েছে!');
+    });
+
+    $('brandSetupBtn').addEventListener('click', goToBrandSetup);
+    $('brandAddBtn').addEventListener('click', function () {
+      state.returnToWrite = false;
+      openBrandForm(null, true);
+    });
+    $('brandFormCancel').addEventListener('click', function () {
+      $('brandForm').hidden = true;
+      if (state.returnToWrite) {
+        state.returnToWrite = false;
+        $('write').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        flash($('brandCurrent'));
+      }
+    });
+    $('bLogo').addEventListener('change', function (ev) {
+      var file = ev.target.files && ev.target.files[0];
+      if (!file) return;
+      processLogoFile(file, function (dataUrl) {
+        if (!dataUrl) { toast('লোগোটা পড়া যায়নি — অন্য ছবি দিয়ে চেষ্টা করুন'); return; }
+        pendingLogo = dataUrl;
+        renderLogoPreview();
+        toast('লোগো দেওয়া হয়েছে — সেভ করলেই প্রতিটা ডিজাইনে বসবে');
+      });
+    });
+    $('bLogoRemove').addEventListener('click', function () {
+      pendingLogo = '';
+      $('bLogo').value = '';
+      renderLogoPreview();
+    });
+    $('brandForm').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var id = $('bId').value;
+      var data = {
+        id: id || 'brand-' + Date.now(),
+        name: $('bName').value.trim() || 'আমার শপ',
+        tagline: $('bTagline').value.trim(),
+        phone: $('bPhone').value.trim(),
+        web: $('bWeb').value.trim(),
+        color1: $('bColor1').value,
+        color2: $('bColor2').value,
+        logo: pendingLogo,
+        setupDone: true
+      };
+      if (id) {
+        state.brands = state.brands.map(function (b) { return b.id === id ? data : b; });
+      } else {
+        state.brands.push(data);
+      }
+      /* saved brand becomes the one used in the write form */
+      state.activeBrandId = data.id;
+      if (!persistBrands() && data.logo) {
+        /* storage full (logo too big): keep the brand, drop only the logo */
+        data.logo = '';
+        persistBrands();
+        toast('জায়গা কম থাকায় লোগোটা সেভ হয়নি — ছোট সাইজের লোগো দিয়ে আবার চেষ্টা করুন');
+      }
+      $('brandForm').hidden = true;
+      renderBrands(); markStale(); updateCaption(); renderBonus();
+      if (state.returnToWrite) {
+        state.returnToWrite = false;
+        $('write').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        flash($('brandCurrent'));
+        toast('ব্র্যান্ড সেভ হয়েছে: ' + data.name + ' — এখন প্রোডাক্টের নাম আর হেডলাইন লিখুন');
+        setTimeout(function () {
+          var next = $('fProduct').value.trim() ? $('fHeadline') : $('fProduct');
+          next.focus({ preventScroll: true });
+        }, 650);
+      } else {
+        toast('ব্র্যান্ড সেভ হয়েছে: ' + data.name);
+      }
+    });
+
+    document.querySelectorAll('[data-open-membership]').forEach(function (btn) {
+      btn.addEventListener('click', function () { openMembership(); });
+    });
+    $('membershipClose').addEventListener('click', closeMembership);
+    $('membershipLaterBtn').addEventListener('click', closeMembership);
+    $('membershipModal').addEventListener('click', function (ev) {
+      if (ev.target === $('membershipModal')) closeMembership();
+    });
+    $('demoActivateBtn').addEventListener('click', function () {
+      state.member = true;
+      store.set('member', true);
+      closeMembership();
+      renderTrial();
+      toast('ডেমো মেম্বারশিপ চালু — আনলিমিটেড কমান্ড!');
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
