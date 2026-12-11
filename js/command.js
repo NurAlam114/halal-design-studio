@@ -38,6 +38,11 @@
    */
 
   /* Premium logo placement — the attached logo must survive untouched. */
+  /* Bangla typography accuracy — AI image models often draw a stray
+     horizontal stroke through letters (e.g. ব, র) or break conjuncts.
+     Spell this out in every command and demand a proofread pass. */
+  var TEXT_RULE = '- BANGLA TEXT ACCURACY (very important): render every Bangla word EXACTLY as written below, with correct spelling and clean, correct letterforms like a real Bangla font (e.g. Noto Serif Bengali). NO horizontal line or stroke through the middle of any letter, no strikethrough effect, no extra marks inside letters, no broken or wrong conjunct letters (যুক্তাক্ষর), no missing or added vowel signs (কার), no invented letter shapes. Before finishing, proofread every single letter against the text given below; if any letter is wrong, redraw that text correctly.';
+
   var LOGO_RULE = '- BRAND LOGO (second attached image, very important): place the attached logo EXACTLY as provided — it is the real brand logo, not something to recreate. Do NOT redraw it, do NOT retype its letters, do NOT recolor, distort, stretch, crop, rotate or add any effect, shadow, outline or background box to it. Keep its transparent background transparent. Place it in the top corner on a clean empty area with generous padding from the edges, at a balanced premium size — clearly readable but never too big, never too small — blended naturally with the design like a high-end brand campaign. It must NEVER overlap the product, the headline or any text. Do not type the brand name as separate text anywhere; the logo itself is the brand signature.';
 
   function contactLine(input) {
@@ -74,6 +79,7 @@
     if (hasLogo) lines.push(LOGO_RULE);
     lines.push('- ONLY the exact text below, spelled exactly as written. NO feature list, NO checkmarks, NO badges, NO discount stickers, NO watermark, NO extra words' +
       (priceOn ? '.' : ', NO price.'));
+    lines.push(TEXT_RULE);
     lines.push('');
     lines.push('DESIGN:');
     lines.push('- Scene: ' + style.scene + '.');
@@ -140,6 +146,7 @@
     if (hasLogo) lines.push(LOGO_RULE);
     lines.push('- ONLY the exact text below, spelled exactly as written. Absolutely NO feature list, NO checkmarks, NO badges, NO discount stickers, NO order button, NO bottom strip, NO watermark, NO extra words' +
       (priceOn ? '.' : ', NO website, NO phone number, NO price.'));
+    lines.push(TEXT_RULE);
     lines.push('');
     lines.push('DESIGN:');
     lines.push('- Scene: ' + style.scene + ' (adapt the background brightness/colour to the layout below).');
@@ -176,7 +183,7 @@
       id: 'fix-spelling',
       title: 'বাংলা বানান ভুল হয়েছে',
       hint: 'হেডলাইন বা সাব-লাইনে বানান ভুল থাকলে',
-      text: 'The Bangla text has spelling mistakes. Regenerate the same poster and write the Bangla text EXACTLY as I gave it, letter by letter, without changing any word. Keep everything else — product, background, layout, colours — exactly the same.'
+      text: 'The Bangla text has errors — wrong spelling and/or broken letterforms, including stray horizontal lines drawn through the middle of letters. Regenerate the same poster and write the Bangla text EXACTLY as I gave it, letter by letter, with clean correct letterforms like a real Bangla font: NO line or stroke through any letter, no strikethrough, no broken conjunct letters (যুক্তাক্ষর), no missing or added vowel signs. Proofread every letter before finishing. Keep everything else — product, background, layout, colours — exactly the same.'
     },
     {
       id: 'fix-product',

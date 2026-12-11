@@ -8,9 +8,9 @@
   var Cmd = window.DSCommand;
   var Suggest = window.DSProductSuggestions;
   var FREE_COMMANDS = 5;
-  var BN = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+  var BN = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
-  function bn(n) { return String(n).replace(/\d/g, function (d) { return BN[+d]; }); }
+  function bn(n) { return String(n); } /* numerals: clean English digits site-wide (premium, consistent) */
   function $(id) { return document.getElementById(id); }
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -99,7 +99,7 @@
     $('trialPill').classList.toggle('member', !!state.member);
     $('generateHint').textContent = state.member
       ? 'মেম্বারশিপ চালু — আনলিমিটেড কমান্ড তৈরি করুন।'
-      : 'ফ্রি ট্রায়ালে ' + bn(left) + 'টা কমান্ড বাকি। তারপর বছরে ৳৩৯৯ মেম্বারশিপ।';
+      : 'ফ্রি ট্রায়ালে ' + bn(left) + 'টা কমান্ড বাকি। তারপর বছরে ৳399 মেম্বারশিপ।';
   }
   function openMembership(text) {
     if (text) $('membershipText').textContent = text;
@@ -132,7 +132,7 @@
       var b = document.createElement('button');
       b.type = 'button';
       b.className = 'cat-pill' + (state.category === cat ? ' active' : '');
-      b.textContent = cat + ' (' + bn(n) + ')';
+      b.innerHTML = cat + ' <span class="count">' + bn(n) + '</span>';
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', state.category === cat ? 'true' : 'false');
       b.addEventListener('click', function () { state.category = cat; renderCategories(); renderStyles(true); });
@@ -282,7 +282,7 @@
     var input = formInput();
     if (!input.headline.trim()) { toast('আগে একটা হেডলাইন লিখুন'); $('fHeadline').focus(); return; }
     if (!state.member && state.used >= FREE_COMMANDS) {
-      openMembership('আপনার ' + bn(FREE_COMMANDS) + 'টা ফ্রি কমান্ড শেষ। বছরে মাত্র ৳৩৯৯-এ আনলিমিটেড কমান্ড, সব স্টাইল আর একাধিক ব্র্যান্ড পাবেন।');
+      openMembership('আপনার ' + bn(FREE_COMMANDS) + 'টা ফ্রি কমান্ড শেষ। বছরে মাত্র ৳399-এ আনলিমিটেড কমান্ড, সব স্টাইল আর একাধিক ব্র্যান্ড পাবেন।');
       return;
     }
     var style = currentStyle();

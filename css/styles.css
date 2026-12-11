@@ -19,6 +19,8 @@
   --shadow-lift:0 18px 44px rgba(13,43,46,.18);
   --serif:"Noto Serif Bengali","Hind Siliguri",serif;
   --sans:"Hind Siliguri","Noto Sans Bengali",system-ui,sans-serif;
+  /* numerals: clean English digits in an elegant lining serif, site-wide */
+  --num:Georgia,"Times New Roman","Noto Serif Bengali",serif;
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:96px}
@@ -204,7 +206,8 @@ img,canvas{max-width:100%}
   border:0;background:none;cursor:pointer;padding:.55rem 0 .8rem;
   font-weight:600;color:var(--muted);position:relative;transition:color .25s ease;
 }
-.cat-pill .count{color:var(--gold);font-size:.78em;vertical-align:super;margin-inline-start:.25rem;font-family:var(--serif)}
+.cat-pill .count{color:var(--gold);font-family:var(--num);font-size:.92em;font-weight:700;font-variant-numeric:lining-nums tabular-nums;letter-spacing:.02em;margin-inline-start:.3rem;background:var(--gold-pale);border-radius:999px;padding:.05em .5em;vertical-align:.08em}
+.price,.how-num{font-family:var(--num);font-variant-numeric:lining-nums tabular-nums}
 .cat-pill::after{
   content:"";position:absolute;left:0;right:100%;bottom:-1px;height:2px;
   background:var(--gold);transition:right .3s ease;
