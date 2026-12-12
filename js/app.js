@@ -138,8 +138,15 @@
       pad(date.getUTCDate()) + pad(date.getUTCHours()) + pad(date.getUTCMinutes());
   }
   function renderLiveNow(n) {
+    var count = Math.max(1, n || 1);
     var el = $('liveNowCount');
-    if (el) el.textContent = bn(Math.max(1, n || 1));
+    if (el) el.textContent = bn(count);
+    var pill = $('liveNow');
+    if (pill) {
+      var label = 'এখন লাইভে ' + bn(count) + ' জন';
+      pill.title = label;
+      pill.setAttribute('aria-label', label);
+    }
   }
   function refreshLiveNow() {
     if (document.hidden) return;
