@@ -93,7 +93,10 @@
      Lightweight free counter API (abacus.jasoncameron.dev), no backend,
      no personal data: only aggregate numbers. Total visits / unique
      visitors / commands created are counted silently in the background
-     (not displayed). The only visible number is the live-now pill:
+     (not displayed). The live-now pill is OWNER-ONLY: it stays hidden
+     for every visitor unless owner mode is on in that browser
+     (visit ?owner=halal-owner-2026 once -> localStorage hds_owner=1;
+     ?owner=off clears it). Everyone's presence is still counted:
      each browser hits a per-minute bucket key (live-YYYYMMDDHHMM, UTC)
      at most once per minute, and the pill shows ONLY the current
      minute bucket — so people who leave drop out within at most 60s
@@ -101,6 +104,22 @@
      while you are viewing). Polls every 15s; pauses while hidden. */
   var COUNTER_BASE = 'https://abacus.jasoncameron.dev';
   var COUNTER_NS = 'halal-design-studio-nuralam114';
+  var OWNER_KEY = 'halal-owner-2026';
+  var isOwner = false;
+
+  /* Owner mode: ?owner=<key> turns it on for this browser (persisted),
+     ?owner=off turns it off. Without the flag the pill stays hidden. */
+  function initOwnerMode() {
+    try {
+      var ownerParam = new URLSearchParams(window.location.search).get('owner');
+      if (ownerParam === OWNER_KEY) localStorage.setItem('hds_owner', '1');
+      else if (ownerParam === 'off') localStorage.removeItem('hds_owner');
+      isOwner = localStorage.getItem('hds_owner') === '1';
+    } catch (e) { isOwner = false; }
+    var pill = $('liveNow');
+    if (pill) pill.hidden = !isOwner;
+    return isOwner;
+  }
 
   function counterCall(action, key) {
     if (!window.fetch) return Promise.reject(new Error('no fetch'));
@@ -138,6 +157,7 @@
       pad(date.getUTCDate()) + pad(date.getUTCHours()) + pad(date.getUTCMinutes());
   }
   function renderLiveNow(n) {
+    if (!isOwner) return; /* pill is owner-only; counting still runs for all */
     var count = Math.max(1, n || 1);
     var el = $('liveNowCount');
     if (el) el.textContent = bn(count);
@@ -173,6 +193,7 @@
     }).catch(function () { /* pill keeps showing at least 1 (you) */ });
   }
   function initLiveNow() {
+    initOwnerMode();
     renderLiveNow(1);
     refreshLiveNow();
     setInterval(refreshLiveNow, 15000);

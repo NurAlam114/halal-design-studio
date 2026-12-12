@@ -719,7 +719,8 @@ html,body{overflow-x:hidden}
   .variation-card .variation-copy{width:100%;min-height:50px}
 }
 
-/* live-now pill in header: people on the site right now */
+/* live-now pill in header: owner-only (hidden unless owner mode is on) */
+.live-now[hidden]{display:none!important}
 .live-now{
   display:inline-flex;align-items:center;gap:.4rem;white-space:nowrap;
   padding:.3rem .65rem;border-radius:999px;
