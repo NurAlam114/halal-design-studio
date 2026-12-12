@@ -89,14 +89,18 @@
     } else fallback();
   }
 
-  /* ---------- visitor / usage counter (owner stats, footer) ----------
+  /* ---------- usage counter + live-now indicator ----------
      Lightweight free counter API (abacus.jasoncameron.dev), no backend,
-     no personal data: only three aggregate numbers. Unique visitors are
-     counted once per browser via a localStorage flag. If the API is
-     down, the stats line simply stays hidden. Counts are approximate. */
+     no personal data: only aggregate numbers. Total visits / unique
+     visitors / commands created are counted silently in the background
+     (not displayed). The only visible number is the live-now pill:
+     each browser hits a per-minute bucket key (live-YYYYMMDDHHMM, UTC)
+     at most once per minute, and the pill shows the larger of the
+     current and previous minute buckets — i.e. approximately how many
+     people have been active in the last ~1-2 minutes (minimum 1 while
+     you are viewing). Polls every 25s; pauses while the tab is hidden. */
   var COUNTER_BASE = 'https://abacus.jasoncameron.dev';
   var COUNTER_NS = 'halal-design-studio-nuralam114';
-  var counterValues = { visits: null, users: null, commands: null };
 
   function counterCall(action, key) {
     if (!window.fetch) return Promise.reject(new Error('no fetch'));
@@ -107,50 +111,72 @@
         return data.value;
       });
   }
-  function renderStats() {
-    var el = $('siteStats');
-    if (!el) return;
-    var any = counterValues.visits !== null || counterValues.users !== null || counterValues.commands !== null;
-    el.hidden = !any;
-    if (!any) return;
-    $('statVisits').textContent = counterValues.visits === null ? '—' : bn(counterValues.visits);
-    $('statUsers').textContent = counterValues.users === null ? '—' : bn(counterValues.users);
-    $('statCommands').textContent = counterValues.commands === null ? '—' : bn(counterValues.commands);
-    /* hero stats strip mirrors the same live values, visible at top */
-    if ($('heroStatVisits')) $('heroStatVisits').textContent = counterValues.visits === null ? '—' : bn(counterValues.visits);
-    if ($('heroStatUsers')) $('heroStatUsers').textContent = counterValues.users === null ? '—' : bn(counterValues.users);
-    if ($('heroStatCommands')) $('heroStatCommands').textContent = counterValues.commands === null ? '—' : bn(counterValues.commands);
-  }
   function initCounter() {
-    counterCall('hit', 'visits').then(function (v) {
-      counterValues.visits = v; renderStats();
-    }).catch(function () { /* hide gracefully */ });
-    if (store.get('visitorCounted', false)) {
-      counterCall('get', 'users').then(function (v) {
-        counterValues.users = v; renderStats();
-      }).catch(function () {});
-    } else {
-      counterCall('hit', 'users').then(function (v) {
+    /* silent totals (not shown anywhere) */
+    counterCall('hit', 'visits').catch(function () {});
+    if (!store.get('visitorCounted', false)) {
+      counterCall('hit', 'users').then(function () {
         store.set('visitorCounted', true);
-        counterValues.users = v; renderStats();
       }).catch(function () {});
     }
-    counterCall('get', 'commands').then(function (v) {
-      counterValues.commands = v; renderStats();
-    }).catch(function () {
-      /* key may not exist yet (nobody generated a command) — show 0 */
-      counterValues.commands = 0; renderStats();
-    });
+    initLiveNow();
   }
-  /* Increment the public "commands created" count (one per variation). */
+  /* Increment the silent "commands created" count (one per variation). */
   function countCommandsCreated(n) {
     var chain = Promise.resolve(null);
     for (var i = 0; i < n; i++) {
       chain = chain.then(function () { return counterCall('hit', 'commands'); });
     }
-    chain.then(function (v) {
-      if (typeof v === 'number') { counterValues.commands = v; renderStats(); }
-    }).catch(function () { /* stats are best-effort only */ });
+    chain.catch(function () { /* counting is best-effort only */ });
+  }
+
+  /* ----- live-now: people on the site right now (approx.) ----- */
+  var liveLastHitBucket = null;
+  function liveBucketKey(date) {
+    function pad(x) { return (x < 10 ? '0' : '') + x; }
+    return 'live-' + date.getUTCFullYear() + pad(date.getUTCMonth() + 1) +
+      pad(date.getUTCDate()) + pad(date.getUTCHours()) + pad(date.getUTCMinutes());
+  }
+  function renderLiveNow(n) {
+    var el = $('liveNowCount');
+    if (el) el.textContent = bn(Math.max(1, n || 1));
+  }
+  function refreshLiveNow() {
+    if (document.hidden) return;
+    var now = new Date();
+    var cur = liveBucketKey(now);
+    var prev = liveBucketKey(new Date(now.getTime() - 60000));
+    /* hit the current minute bucket at most once per browser
+       (localStorage flag also dedupes multiple tabs) */
+    var alreadyHit = liveLastHitBucket === cur || store.get('liveBucket', '') === cur;
+    var ensureHit;
+    if (alreadyHit) {
+      liveLastHitBucket = cur;
+      ensureHit = Promise.resolve(null);
+    } else {
+      liveLastHitBucket = cur;
+      store.set('liveBucket', cur);
+      ensureHit = counterCall('hit', cur).catch(function () { return null; });
+    }
+    ensureHit.then(function (hitValue) {
+      return Promise.all([
+        typeof hitValue === 'number' ? hitValue
+          : counterCall('get', cur).catch(function () { return 0; }),
+        counterCall('get', prev).catch(function () { return 0; })
+      ]);
+    }).then(function (vals) {
+      /* larger of this minute / last minute: smooths the minute rollover
+         without double-counting people who stay across both minutes */
+      renderLiveNow(Math.max(vals[0], vals[1]));
+    }).catch(function () { /* pill keeps showing at least 1 (you) */ });
+  }
+  function initLiveNow() {
+    renderLiveNow(1);
+    refreshLiveNow();
+    setInterval(refreshLiveNow, 25000);
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) refreshLiveNow();
+    });
   }
 
   /* ---------- style catalogue ---------- */
