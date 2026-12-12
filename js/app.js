@@ -95,10 +95,10 @@
      visitors / commands created are counted silently in the background
      (not displayed). The only visible number is the live-now pill:
      each browser hits a per-minute bucket key (live-YYYYMMDDHHMM, UTC)
-     at most once per minute, and the pill shows the larger of the
-     current and previous minute buckets — i.e. approximately how many
-     people have been active in the last ~1-2 minutes (minimum 1 while
-     you are viewing). Polls every 25s; pauses while the tab is hidden. */
+     at most once per minute, and the pill shows ONLY the current
+     minute bucket — so people who leave drop out within at most 60s
+     and no previous-minute "ghosts" inflate the number (minimum 1
+     while you are viewing). Polls every 15s; pauses while hidden. */
   var COUNTER_BASE = 'https://abacus.jasoncameron.dev';
   var COUNTER_NS = 'halal-design-studio-nuralam114';
 
@@ -152,7 +152,6 @@
     if (document.hidden) return;
     var now = new Date();
     var cur = liveBucketKey(now);
-    var prev = liveBucketKey(new Date(now.getTime() - 60000));
     /* hit the current minute bucket at most once per browser
        (localStorage flag also dedupes multiple tabs) */
     var alreadyHit = liveLastHitBucket === cur || store.get('liveBucket', '') === cur;
@@ -166,21 +165,17 @@
       ensureHit = counterCall('hit', cur).catch(function () { return null; });
     }
     ensureHit.then(function (hitValue) {
-      return Promise.all([
-        typeof hitValue === 'number' ? hitValue
-          : counterCall('get', cur).catch(function () { return 0; }),
-        counterCall('get', prev).catch(function () { return 0; })
-      ]);
-    }).then(function (vals) {
-      /* larger of this minute / last minute: smooths the minute rollover
-         without double-counting people who stay across both minutes */
-      renderLiveNow(Math.max(vals[0], vals[1]));
+      return typeof hitValue === 'number' ? hitValue
+        : counterCall('get', cur).catch(function () { return 0; });
+    }).then(function (value) {
+      /* current minute only: departed visitors disappear within <=60s */
+      renderLiveNow(value);
     }).catch(function () { /* pill keeps showing at least 1 (you) */ });
   }
   function initLiveNow() {
     renderLiveNow(1);
     refreshLiveNow();
-    setInterval(refreshLiveNow, 25000);
+    setInterval(refreshLiveNow, 15000);
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) refreshLiveNow();
     });
