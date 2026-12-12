@@ -726,3 +726,10 @@ html,body{overflow-x:hidden}
   .variation-card .variation-copy{width:100%;min-height:50px}
   .site-stats{gap:.5rem 1.2rem;font-size:.88rem}
 }
+
+/* hero live stats strip */
+.hero-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:.8rem;margin-top:1.6rem;max-width:560px}
+.hero-stat{border:1px solid rgba(201,162,75,.55);background:rgba(255,255,255,.55);padding:.85rem .6rem;text-align:center}
+.hero-stat strong{display:block;font-family:var(--num);font-size:1.7rem;line-height:1.1;color:var(--ink)}
+.hero-stat span{display:block;margin-top:.25rem;font-size:.88rem;font-weight:600;color:#5b6b62}
+@media(max-width:640px){.hero-stats{gap:.5rem;max-width:none}.hero-stat{padding:.7rem .3rem}.hero-stat strong{font-size:1.35rem}.hero-stat span{font-size:.78rem}}

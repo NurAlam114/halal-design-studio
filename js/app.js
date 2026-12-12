@@ -116,6 +116,10 @@
     $('statVisits').textContent = counterValues.visits === null ? '—' : bn(counterValues.visits);
     $('statUsers').textContent = counterValues.users === null ? '—' : bn(counterValues.users);
     $('statCommands').textContent = counterValues.commands === null ? '—' : bn(counterValues.commands);
+    /* hero stats strip mirrors the same live values, visible at top */
+    if ($('heroStatVisits')) $('heroStatVisits').textContent = counterValues.visits === null ? '—' : bn(counterValues.visits);
+    if ($('heroStatUsers')) $('heroStatUsers').textContent = counterValues.users === null ? '—' : bn(counterValues.users);
+    if ($('heroStatCommands')) $('heroStatCommands').textContent = counterValues.commands === null ? '—' : bn(counterValues.commands);
   }
   function initCounter() {
     counterCall('hit', 'visits').then(function (v) {
