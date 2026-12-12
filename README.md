@@ -9,15 +9,24 @@ Domain not yet chosen.
 a prompt/command generator.** The customer picks a style, fills short fields,
 copies the generated English command into their own free ChatGPT/Gemini
 (attaching product photo + logo there) and gets the design. **Zero API cost
-for us**, so **৳399/year (~৳1/day)** pricing works. In-app AI generation was
-rejected: quality image APIs cost ~৳4–8.5/design, which cannot fit
-৳399/year unlimited.
+for us**. **Launch decision (2026-12-12): completely free, unlimited, no
+limit system at all** — no trial cap, no paywall, no membership gate.
+In-app AI generation was rejected: quality image APIs cost ~৳4–8.5/design.
 
 **How we beat the competitor:**
 - **124 original styles** across 8 categories (incl. 1 no-person fashion-editorial watch style inside ফ্যাশন) with **search + favourites + category filters** (competitor's
   123-style catalogue has no search/favourites and is imbalanced).
 - **Multi-brand kit** (competitor: 1 brand per account).
-- **Free trial**: first 5 commands free (competitor: no free generation).
+- **Completely free + unlimited** (competitor: paid, no free generation).
+- **Multiple designs at once**: step 3 lets the user pick 1–4 variations;
+  each variation command has a different layout/background/composition
+  (same product/brand/headline, all strict rules), its own copy button,
+  plus copy-all that instructs ChatGPT/Gemini to make separate images.
+- **Owner usage counter** (footer): total visits, unique visitors
+  (once per browser) and commands created, via the free
+  abacus.jasoncameron.dev counter API (namespace
+  `halal-design-studio-nuralam114`); aggregate numbers only, no personal
+  data, approximate, hidden if the API is down.
 - **"ঠিক করুন" fix-it commands** for common failures (Bangla spelling,
   product changed, overlap, crowded, too dark, figure appeared) — paste in
   the same ChatGPT chat instead of starting over.
@@ -79,12 +88,12 @@ images inlined, ~1.2MB) or `index.html` directly in a browser.
 
 | File | What |
 |---|---|
-| `index.html` | Landing, 3-step flow (স্টাইল → লিখুন → কমান্ড), brands, history, bonus tool, pricing, membership modal |
+| `index.html` | Landing, 3-step flow (স্টাইল → লিখুন → কমান্ড), brands, history, bonus tool, free launch offer, footer usage stats |
 | `css/styles.css` | All styling, mobile-responsive |
 | `js/prompt-styles.js` | 124 original prompt styles (scene/movement/props/mood/composition), categories, headline chips, search |
 | `js/product-suggestions.js` | 39-product Bangla/English keyword dictionary → headline + sub-line suggestions per product, Node-testable |
 | `js/command.js` | Command builder (strict premium-simple rules), fix-it prompts, caption+hashtag generator — pure logic, Node-testable |
-| `js/app.js` | Catalogue UI, search/favourites, write form, trial counter, multi-brand kit, history, bonus tool wiring |
+| `js/app.js` | Catalogue UI, search/favourites, write form, variation picker, usage counter, multi-brand kit, history, bonus tool wiring |
 | `js/templates.js` + `js/render.js` | Bonus in-app canvas template designer (secondary tool, collapsed section) |
 | `assets/kettle-poster.webp` | Our own premium sample poster (hero + comparison "after") |
 | `assets/kettle-ordinary.webp` | Cluttered ordinary poster (comparison "before") |
@@ -107,12 +116,12 @@ images inlined, ~1.2MB) or `index.html` directly in a browser.
 - Multi-brand kit (logo upload/preview/download, name, tagline,
   phone/web, colours — each brand keeps its own logo), command
   history (copy/reopen/delete), all persisted in `localStorage`
-- Free-trial counter: first 5 commands free, then ৳399/year prompt
+- Unlimited free commands (no limit/paywall anywhere); 1–4 design
+  variations per generation with per-variation + copy-all buttons
+- Footer usage counter (visits / unique visitors / commands created)
 - Bonus canvas template designer (36 templates, PNG download)
 
-**Placeholder (UI only, needs backend):**
-- Membership payment (৳399/year) — modal has a clearly-labelled *demo
-  activate* button; no real bKash/Nagad/card yet
+**Placeholder (needs backend, only if monetisation returns later):**
 - Accounts/login — state is per-browser `localStorage`, not per-user cloud
 - Style library is client-side; no admin panel or remote style updates yet
 
@@ -120,9 +129,8 @@ images inlined, ~1.2MB) or `index.html` directly in a browser.
 
 - Design generation happens on the customer's own free ChatGPT/Gemini
   account → **our marginal cost per design is ৳0**.
-- Our costs: static hosting (near-zero), domain, payment-gateway fees,
-  support time. At ৳399/year, 1,000 members ≈ ৳3,99,000 revenue against
-  minimal running costs.
+- Our costs: static hosting (near-zero), domain, support time. Currently
+  free/unlimited for market launch; pricing can be revisited later.
 - Known limits we inherit from the model: free ChatGPT allows roughly
   2–3 image generations/day per customer account; output quality/spelling
   is outside our control (mitigated by strict-rule commands + fix-it
@@ -133,8 +141,8 @@ images inlined, ~1.2MB) or `index.html` directly in a browser.
 
 1. **Backend + auth** — phone/WhatsApp OTP login, cloud storage for
    brands/history/favourites (e.g. Supabase), device limits if desired.
-2. **Payments** — bKash/Nagad/card via a local gateway (EPS, SSLCommerz,
-   aamarPay); instant activation, renewal reminders, refund/terms pages.
+2. **Payments (only if pricing returns)** — bKash/Nagad/card via a local
+   gateway (EPS, SSLCommerz, aamarPay); instant activation, renewals.
 3. **Style library growth** — 124 → 200+ styles, seasonal/Eid packs,
    story (9:16) and cover formats, admin panel to add styles without
    deploys, most-used-style analytics.
@@ -144,12 +152,13 @@ images inlined, ~1.2MB) or `index.html` directly in a browser.
    (WhatsApp/email), support via WhatsApp with published hours.
 6. **Optional later upsell** — paid in-app AI generation credits for users
    who want to skip ChatGPT (per-design API cost ~৳4–8.5, sold as credit
-   packs only, never bundled unlimited into ৳399/year).
+   packs only, never bundled unlimited into a flat yearly price).
 
 ## Notes
 
 - All styles, names, scenes and copy are original; no competitor assets,
   style names or text were copied.
-- Trial/member/history state can be reset by clearing site data — expected
-  until real accounts exist.
+- Brand/history state can be reset by clearing site data — expected
+  until real accounts exist. Usage counter is approximate (free API,
+  unique = once per browser).
 - Nothing here is connected to FoxBiz; keep the products separate.

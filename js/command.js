@@ -118,10 +118,38 @@
     return lines.join('\n');
   }
 
-  function buildCommand(style, input) {
+  /* Multiple-design variations: same product/brand/headline and every
+     strict rule, but visibly different layout, background and
+     composition per variation so the customer gets real choices. */
+  var VARIATIONS = [
+    {
+      title: 'ভ্যারিয়েশন 1 · মূল লেআউট',
+      directive: 'VARIATION 1 (original layout): use the layout, background and composition exactly as described above. Bright, clean, premium.'
+    },
+    {
+      title: 'ভ্যারিয়েশন 2 · উল্টো লেআউট, নতুন ব্যাকগ্রাউন্ড',
+      directive: 'VARIATION 2 (mirrored layout, new background): mirror the composition — put the product on the OPPOSITE side from the layout above and the text in the opposite empty area. Use a clearly different background tone (soft pastel or warm cream gradient) and rearrange the props and movement element so it looks like a different campaign, not a copy.'
+    },
+    {
+      title: 'ভ্যারিয়েশন 3 · সেন্টার হিরো, গাঢ় প্রিমিয়াম',
+      directive: 'VARIATION 3 (centre hero, dark premium): centre the product huge in the lower two-thirds under a soft spotlight on a dark premium background (deep ink-teal, charcoal or deep maroon — whichever suits the product), cinematic shadows, headline at the top centre in cream/gold. Keep every strict rule above, including the exact text and logo placement in the top corner.'
+    },
+    {
+      title: 'ভ্যারিয়েশন 4 · মিনিমাল ডায়াগোনাল',
+      directive: 'VARIATION 4 (minimal diagonal): ultra-minimal composition with vast empty whitespace — product placed along a diagonal axis in one corner area, the movement element sweeping corner to corner, headline large in the opposite clean area, bright airy background in a different colour family from the other variations. Gallery-like calm, clearly different from the other designs.'
+    }
+  ];
+
+  function buildCommand(style, input, variationIndex, variationTotal) {
     input = input || {};
+    var variation = (typeof variationIndex === 'number' && variationTotal > 1)
+      ? VARIATIONS[Math.max(0, Math.min(VARIATIONS.length - 1, variationIndex))]
+      : null;
     if (style && style.editorial) {
-      return buildEditorialCommand(style, input);
+      var editorial = buildEditorialCommand(style, input);
+      return variation ? editorial + '\n\n' + variation.directive +
+        '\nThis is design ' + (variationIndex + 1) + ' of ' + variationTotal +
+        ' separate designs for the same product. Make THIS one visibly different in layout/background/composition from the others, while keeping the product, exact text, logo, Shop Now pill, maroon strip and every strict rule unchanged.' : editorial;
     }
     var brand = clean(input.brand) || 'আপনার ব্র্যান্ড';
     var product = clean(input.product);
@@ -174,7 +202,46 @@
     }
     if (extra) lines.push('- Extra instruction from the shop owner: ' + extra);
     lines.push('- Nothing else. No other text anywhere in the image.');
+    if (variation) {
+      lines.push('');
+      lines.push(variation.directive);
+      lines.push('This is design ' + (variationIndex + 1) + ' of ' + variationTotal +
+        ' separate designs for the same product. Make THIS one visibly different in layout, background and composition from the others, while keeping the product, exact text, logo and every strict rule above unchanged.');
+    }
     return lines.join('\n');
+  }
+
+  /* Build 1–4 distinct variation commands for the same style/input. */
+  function buildVariationCommands(style, input, count) {
+    var n = Math.max(1, Math.min(4, parseInt(count, 10) || 1));
+    var out = [];
+    for (var i = 0; i < n; i++) {
+      out.push({
+        index: i,
+        title: VARIATIONS[i].title,
+        command: buildCommand(style, input, i, n)
+      });
+    }
+    return out;
+  }
+
+  /* One combined text for "copy all": tells ChatGPT/Gemini to create
+     each design as a SEPARATE image, one after another — never a
+     collage/grid in a single image. Individual commands stay primary. */
+  function buildCombinedCommand(variations) {
+    if (!variations || variations.length <= 1) {
+      return variations && variations[0] ? variations[0].command : '';
+    }
+    var parts = [
+      'Create ' + variations.length + ' SEPARATE poster images for the attached product photo (and attached brand logo, if provided) — one design at a time, each as its own complete image. Do NOT combine them into one collage, grid or split-screen image. Each design below has its own layout/background/composition; follow each one separately and keep every strict rule in each design.',
+      ''
+    ];
+    variations.forEach(function (v, i) {
+      parts.push('===== DESIGN ' + (i + 1) + ' OF ' + variations.length + ' =====');
+      parts.push(v.command);
+      parts.push('');
+    });
+    return parts.join('\n').trim();
   }
 
   /* "ঠিক করুন" — correction commands to paste in the same ChatGPT chat. */
@@ -266,7 +333,14 @@
     return lines.join('\n');
   }
 
-  var api = { buildCommand: buildCommand, FIX_PROMPTS: FIX_PROMPTS, buildCaption: buildCaption };
+  var api = {
+    buildCommand: buildCommand,
+    buildVariationCommands: buildVariationCommands,
+    buildCombinedCommand: buildCombinedCommand,
+    VARIATIONS: VARIATIONS,
+    FIX_PROMPTS: FIX_PROMPTS,
+    buildCaption: buildCaption
+  };
   global.DSCommand = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

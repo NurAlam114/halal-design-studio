@@ -1,13 +1,12 @@
 /* Halal Design Studio (হালাল ডিজাইন স্টুডিও) — prompt-command app.
    Flow: স্টাইল বাছুন → লিখুন → কমান্ড কপি করুন (ChatGPT/Gemini-তে পেস্ট).
-   State (brands, favourites, history, trial) lives in localStorage. */
+   State (brands, favourites, history) lives in localStorage. No limits: unlimited free commands. */
 (function () {
   'use strict';
 
   var Styles = window.DSPromptStyles;
   var Cmd = window.DSCommand;
   var Suggest = window.DSProductSuggestions;
-  var FREE_COMMANDS = 5;
   var BN = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
 
   function bn(n) { return String(n); } /* numerals: clean English digits site-wide (premium, consistent) */
@@ -38,8 +37,8 @@
     brands: store.get('brands', []),
     activeBrandId: store.get('activeBrandId', ''),
     history: store.get('history', []),
-    used: store.get('used', 0),
-    member: store.get('member', false),
+    variationCount: 1,
+    lastGenerated: null, /* {styleId, input, variations} for re-render on count change */
     styleId: store.get('styleId', Styles.STYLES[18].id),
     commandStale: true,
     returnToWrite: false
@@ -90,22 +89,65 @@
     } else fallback();
   }
 
-  /* ---------- trial / membership ---------- */
-  function renderTrial() {
-    var left = Math.max(0, FREE_COMMANDS - state.used);
-    $('trialPill').innerHTML = state.member
-      ? 'মেম্বারশিপ চালু ✓'
-      : 'ফ্রি কমান্ড বাকি: <strong>' + bn(left) + '</strong>';
-    $('trialPill').classList.toggle('member', !!state.member);
-    $('generateHint').textContent = state.member
-      ? 'মেম্বারশিপ চালু — আনলিমিটেড কমান্ড তৈরি করুন।'
-      : 'ফ্রি ট্রায়ালে ' + bn(left) + 'টা কমান্ড বাকি। তারপর বছরে ৳399 মেম্বারশিপ।';
+  /* ---------- visitor / usage counter (owner stats, footer) ----------
+     Lightweight free counter API (abacus.jasoncameron.dev), no backend,
+     no personal data: only three aggregate numbers. Unique visitors are
+     counted once per browser via a localStorage flag. If the API is
+     down, the stats line simply stays hidden. Counts are approximate. */
+  var COUNTER_BASE = 'https://abacus.jasoncameron.dev';
+  var COUNTER_NS = 'halal-design-studio-nuralam114';
+  var counterValues = { visits: null, users: null, commands: null };
+
+  function counterCall(action, key) {
+    if (!window.fetch) return Promise.reject(new Error('no fetch'));
+    return fetch(COUNTER_BASE + '/' + action + '/' + COUNTER_NS + '/' + key)
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data || typeof data.value !== 'number') throw new Error('bad counter response');
+        return data.value;
+      });
   }
-  function openMembership(text) {
-    if (text) $('membershipText').textContent = text;
-    $('membershipModal').hidden = false;
+  function renderStats() {
+    var el = $('siteStats');
+    if (!el) return;
+    var any = counterValues.visits !== null || counterValues.users !== null || counterValues.commands !== null;
+    el.hidden = !any;
+    if (!any) return;
+    $('statVisits').textContent = counterValues.visits === null ? '—' : bn(counterValues.visits);
+    $('statUsers').textContent = counterValues.users === null ? '—' : bn(counterValues.users);
+    $('statCommands').textContent = counterValues.commands === null ? '—' : bn(counterValues.commands);
   }
-  function closeMembership() { $('membershipModal').hidden = true; }
+  function initCounter() {
+    counterCall('hit', 'visits').then(function (v) {
+      counterValues.visits = v; renderStats();
+    }).catch(function () { /* hide gracefully */ });
+    if (store.get('visitorCounted', false)) {
+      counterCall('get', 'users').then(function (v) {
+        counterValues.users = v; renderStats();
+      }).catch(function () {});
+    } else {
+      counterCall('hit', 'users').then(function (v) {
+        store.set('visitorCounted', true);
+        counterValues.users = v; renderStats();
+      }).catch(function () {});
+    }
+    counterCall('get', 'commands').then(function (v) {
+      counterValues.commands = v; renderStats();
+    }).catch(function () {
+      /* key may not exist yet (nobody generated a command) — show 0 */
+      counterValues.commands = 0; renderStats();
+    });
+  }
+  /* Increment the public "commands created" count (one per variation). */
+  function countCommandsCreated(n) {
+    var chain = Promise.resolve(null);
+    for (var i = 0; i < n; i++) {
+      chain = chain.then(function () { return counterCall('hit', 'commands'); });
+    }
+    chain.then(function (v) {
+      if (typeof v === 'number') { counterValues.commands = v; renderStats(); }
+    }).catch(function () { /* stats are best-effort only */ });
+  }
 
   /* ---------- style catalogue ---------- */
   /* Realistic finished-poster sample thumbnails: each style has an
@@ -271,6 +313,56 @@
     if ($('commandText').value) {
       $('commandState').textContent = 'লেখা বদলেছে — আবার “কমান্ড তৈরি করুন” চাপুন';
       $('commandCopy').disabled = true;
+      document.querySelectorAll('.variation-copy').forEach(function (b) { b.disabled = true; });
+    }
+  }
+
+  /* Render the generated variation commands: main box holds the
+     combined copy-all text; each variation also gets its own card
+     with its own copy button (primary way to use them). */
+  function renderVariations(variations) {
+    var list = $('variationList');
+    list.innerHTML = '';
+    if (!variations || variations.length <= 1) { list.hidden = true; return; }
+    list.hidden = false;
+    variations.forEach(function (v, i) {
+      var card = document.createElement('article');
+      card.className = 'variation-card';
+      card.innerHTML =
+        '<div class="caption-head"><h4>' + esc(v.title) + '</h4>' +
+        '<button type="button" class="btn btn-ghost btn-sm variation-copy">এই কমান্ড কপি করুন</button></div>' +
+        '<textarea rows="8" readonly aria-label="' + esc(v.title) + ' কমান্ড"></textarea>';
+      card.querySelector('textarea').value = v.command;
+      card.querySelector('.variation-copy').addEventListener('click', function () {
+        if (state.commandStale) { toast('আগে আবার কমান্ড তৈরি করুন'); return; }
+        copyText(v.command, 'ডিজাইন ' + bn(i + 1) + '-এর কমান্ড কপি হয়েছে! ChatGPT-তে ছবিসহ পেস্ট করুন');
+      });
+      list.appendChild(card);
+    });
+  }
+
+  function setVariationCount(n, regenerate) {
+    state.variationCount = Math.max(1, Math.min(4, n || 1));
+    document.querySelectorAll('#variationBtns .variation-btn').forEach(function (b) {
+      var on = parseInt(b.getAttribute('data-count'), 10) === state.variationCount;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $('commandCopy').textContent = state.variationCount > 1
+      ? 'সব ' + bn(state.variationCount) + 'টা কমান্ড একসাথে কপি করুন'
+      : 'কমান্ড কপি করুন';
+    /* Changing the count after generating re-renders instantly from
+       the same input — no need to press generate again. Not counted
+       again in stats (same generation, different count view). */
+    if (regenerate && state.lastGenerated && !state.commandStale) {
+      var style = Styles.byId(state.lastGenerated.styleId);
+      var variations = Cmd.buildVariationCommands(style, state.lastGenerated.input, state.variationCount);
+      state.lastGenerated.variations = variations;
+      $('commandText').value = Cmd.buildCombinedCommand(variations);
+      renderVariations(variations);
+      $('commandState').textContent = state.variationCount > 1
+        ? bn(state.variationCount) + 'টা আলাদা ডিজাইনের কমান্ড রেডি — একটা একটা করে কপি করুন, অথবা সব একসাথে'
+        : 'রেডি — কপি করে ChatGPT-তে ছবিসহ পেস্ট করুন';
     }
   }
 
@@ -281,21 +373,26 @@
   function generateCommand() {
     var input = formInput();
     if (!input.headline.trim()) { toast('আগে একটা হেডলাইন লিখুন'); $('fHeadline').focus(); return; }
-    if (!state.member && state.used >= FREE_COMMANDS) {
-      openMembership('আপনার ' + bn(FREE_COMMANDS) + 'টা ফ্রি কমান্ড শেষ। বছরে মাত্র ৳399-এ আনলিমিটেড কমান্ড, সব স্টাইল আর একাধিক ব্র্যান্ড পাবেন।');
-      return;
-    }
+    /* No limit system: unlimited free commands for everyone. */
     var style = currentStyle();
-    var command = Cmd.buildCommand(style, input);
-    $('commandText').value = command;
+    var variations = Cmd.buildVariationCommands(style, input, state.variationCount);
+    var combined = Cmd.buildCombinedCommand(variations);
+    state.lastGenerated = { styleId: style.id, input: input, variations: variations };
+    $('commandText').value = combined;
     $('commandCopy').disabled = false;
     state.commandStale = false;
-    $('commandState').textContent = 'রেডি — কপি করে ChatGPT-তে ছবিসহ পেস্ট করুন';
-    $('commandHint').textContent = input.hasLogo
+    renderVariations(variations);
+    $('commandState').textContent = variations.length > 1
+      ? bn(variations.length) + 'টা আলাদা ডিজাইনের কমান্ড রেডি — একটা একটা করে কপি করুন, অথবা সব একসাথে'
+      : 'রেডি — কপি করে ChatGPT-তে ছবিসহ পেস্ট করুন';
+    $('commandHint').textContent = (input.hasLogo
       ? 'মনে রাখুন: কমান্ডের সাথে প্রোডাক্টের ছবি আর আপনার লোগো — দুটোই অ্যাটাচ করতে হবে। লোগোটা নিচের “লোগো ডাউনলোড করুন” বাটন থেকে নামিয়ে নিন।'
-      : 'মনে রাখুন: কমান্ডের সাথে প্রোডাক্টের ছবি অ্যাটাচ করতে হবে। ব্র্যান্ড সেটআপে লোগো দিলে ডিজাইনে আপনার আসল লোগোটাই প্রিমিয়ামভাবে বসবে।';
+      : 'মনে রাখুন: কমান্ডের সাথে প্রোডাক্টের ছবি অ্যাটাচ করতে হবে। ব্র্যান্ড সেটআপে লোগো দিলে ডিজাইনে আপনার আসল লোগোটাই প্রিমিয়ামভাবে বসবে।') +
+      (variations.length > 1
+        ? ' প্রতিটা ভ্যারিয়েশন আলাদা করে পেস্ট করলে আলাদা আলাদা ডিজাইন পাবেন; “সব একসাথে” কপি করলে ChatGPT-কে বলা আছে প্রতিটা ডিজাইন আলাদা ছবি হিসেবে বানাতে।'
+        : '');
 
-    if (!state.member) { state.used += 1; store.set('used', state.used); }
+    countCommandsCreated(variations.length);
     state.history.unshift({
       id: 'h-' + Date.now(),
       at: new Date().toISOString(),
@@ -304,16 +401,17 @@
       brand: input.brand,
       product: input.product,
       headline: input.headline,
-      command: command,
+      command: combined,
+      variations: variations,
+      variationCount: variations.length,
       input: input
     });
     state.history = state.history.slice(0, 60);
     store.set('history', state.history);
-    renderTrial();
     renderHistory();
     updateCaption();
     $('command').scrollIntoView({ behavior: 'smooth', block: 'start' });
-    toast('কমান্ড রেডি! এখন কপি করুন');
+    toast(variations.length > 1 ? bn(variations.length) + 'টা ডিজাইনের কমান্ড রেডি!' : 'কমান্ড রেডি! এখন কপি করুন');
   }
 
   /* ---------- fix-it prompts ---------- */
@@ -547,7 +645,13 @@
             $('fExtra').value = inp.extra || '';
             selectStyle(h.styleId, false);
             updateHeadlineCount();
+            var restored = (h.variations && h.variations.length)
+              ? h.variations
+              : [{ index: 0, title: 'ভ্যারিয়েশন 1 · মূল লেআউট', command: h.command }];
+            state.lastGenerated = { styleId: h.styleId, input: inp, variations: restored };
+            setVariationCount(restored.length, false);
             $('commandText').value = h.command;
+            renderVariations(restored);
             $('commandCopy').disabled = false;
             state.commandStale = false;
             $('commandState').textContent = 'হিস্ট্রি থেকে খোলা হয়েছে — কপি করতে পারবেন';
@@ -646,7 +750,8 @@
     renderBrands();
     renderHistory();
     renderFix();
-    renderTrial();
+    initCounter();
+    setVariationCount(1, false);
     updateCaption();
     initBonus();
 
@@ -677,6 +782,11 @@
     });
 
     $('generateBtn').addEventListener('click', generateCommand);
+    document.querySelectorAll('#variationBtns .variation-btn').forEach(function (b) {
+      b.addEventListener('click', function () {
+        setVariationCount(parseInt(b.getAttribute('data-count'), 10), true);
+      });
+    });
     $('commandCopy').addEventListener('click', function () {
       if (state.commandStale || !$('commandText').value) { toast('আগে কমান্ড তৈরি করুন'); return; }
       copyText($('commandText').value, 'কমান্ড কপি হয়েছে! ChatGPT-তে ছবিসহ পেস্ট করুন');
@@ -756,21 +866,6 @@
       }
     });
 
-    document.querySelectorAll('[data-open-membership]').forEach(function (btn) {
-      btn.addEventListener('click', function () { openMembership(); });
-    });
-    $('membershipClose').addEventListener('click', closeMembership);
-    $('membershipLaterBtn').addEventListener('click', closeMembership);
-    $('membershipModal').addEventListener('click', function (ev) {
-      if (ev.target === $('membershipModal')) closeMembership();
-    });
-    $('demoActivateBtn').addEventListener('click', function () {
-      state.member = true;
-      store.set('member', true);
-      closeMembership();
-      renderTrial();
-      toast('ডেমো মেম্বারশিপ চালু — আনলিমিটেড কমান্ড!');
-    });
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
