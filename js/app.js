@@ -205,7 +205,7 @@
   /* ---------- style catalogue ---------- */
   /* Realistic finished-poster sample thumbnails: each style has an
      explicit sample whose subject matches its name/headline
-     (js/prompt-styles.js SAMPLE_MAP) — 148 styles, 148 distinct samples. */
+     (js/prompt-styles.js SAMPLE_MAP) — 156 styles, 156 distinct samples. */
   function sampleUrl(file) {
     var path = 'assets/samples/' + file + '.webp';
     return (window.DS_SAMPLE_DATA && window.DS_SAMPLE_DATA[path]) || path;

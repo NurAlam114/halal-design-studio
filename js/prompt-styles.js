@@ -34,7 +34,8 @@
     ['#f6f1e7', '#e6d7bd', '#33302a', '#8a6d2f'], /* warm sand */
     ['#eef4fb', '#d6e6f5', '#12314f', '#2563eb'], /* clean blue */
     ['#fdf3e3', '#f9dfae', '#5b3410', '#ea8600'], /* marigold */
-    ['#f2f7ea', '#dcecc4', '#2c4212', '#5b8c1e']  /* leaf green */
+    ['#f2f7ea', '#dcecc4', '#2c4212', '#5b8c1e'], /* leaf green */
+    ['#F7F1E3', '#EFE3CC', '#1E4A38', '#A62B1F']  /* warm ivory / pine / brick (language-book series) */
   ];
 
   /* [name, scene, movement, props, mood, composition, headline, keywords, palette, priceSuggested?] */
@@ -629,7 +630,18 @@
     ['উপন্যাস', 'moody literary scene by a rain-streaked window with soft bokeh lights', 'fine rain droplets sparkling on the glass', 'a single red rose beside the book', 'emotional, cinematic and premium', 'গল্পে ডুবে যান আজই!', 'বই book উপন্যাস novel গল্প', 2, 'book-novel', 'novel'],
     ['শিশুতোষ বই', 'bright cream backdrop, cheerful colourful book with rainbow and stars', 'colourful paper stars floating gently', 'colour pencils scattered at the base', 'joyful, bright and playful', 'ছোট্টদের রঙিন গল্পের জগৎ!', 'বই book শিশু kids ছোট্ট গল্পের বই', 3, 'book-kids', 'kids'],
     ['পাঠ্যবই/গাইড', 'clean bright study-desk backdrop, morning light, neat stack of textbooks', 'soft light rays and tiny dust particles in the air', 'open blank notebook, pencils and desk lamp', 'focused, trustworthy and clean', 'পরীক্ষায় সেরা প্রস্তুতি!', 'বই book পাঠ্যবই গাইড guide পরীক্ষা', 9, 'book-guide', 'guide'],
-    ['বেস্টসেলার ব্যাজ স্টাইল', 'dark teal-cream gradient backdrop, book on a small pedestal under golden spotlight', 'fine golden sparkles drifting down', 'laurel wreath decoration beside the pedestal', 'proud, luxurious and premium', 'পাঠকদের ভালোবাসায় বেস্টসেলার!', 'বই book বেস্টসেলার bestseller জনপ্রিয়', 7, 'book-bestseller', 'bestseller']
+    ['বেস্টসেলার ব্যাজ স্টাইল', 'dark teal-cream gradient backdrop, book on a small pedestal under golden spotlight', 'fine golden sparkles drifting down', 'laurel wreath decoration beside the pedestal', 'proud, luxurious and premium', 'পাঠকদের ভালোবাসায় বেস্টসেলার!', 'বই book বেস্টসেলার bestseller জনপ্রিয়', 7, 'book-bestseller', 'bestseller'],
+    /* Language-learning series (warm ivory/pine/brick grading,
+       inspired by daily word-card pages; original designs).
+       11th element 'warm' flags the premium grading palette. */
+    ['প্রতিদিনের শব্দ কার্ড', 'warm ivory-cream backdrop with a thin pine-green hairline frame and soft warm window light', 'fine golden dust particles drifting gently in the light', 'one small sage-green leaf sprig in a corner, nothing else', 'warm, scholarly and premium', 'প্রতিদিন একটি নতুন শব্দ!', 'বই book শব্দ word প্রতিদিন daily ভাষা language শেখা', 12, 'book-daily-word', 'daily-word', 'warm'],
+    ['অক্ষর/শব্দের গল্প', 'warm ivory backdrop, three calm rounded tiles in a row showing how the word is built part by part', 'soft warm light sweeping gently across the tiles', 'muted gold hairline dividers between the tiles', 'curious, warm and premium', 'শব্দের ভেতরের গল্প জানুন!', 'বই book অক্ষর শব্দ গল্প etymology ভাষা শেখা', 12, 'book-word-story', 'word-story', 'warm'],
+    ['বাক্য গঠন কার্ড', 'warm cream backdrop, three clean columns with taupe header chips showing sentence parts', 'soft golden light particles rising gently', 'muted gold hairlines separating the columns', 'clear, scholarly and premium', 'বাক্য গঠন এবার সহজ!', 'বই book বাক্য sentence গঠন grammar ব্যাকরণ ভাষা', 12, 'book-sentence', 'sentence', 'warm'],
+    ['দুই বইয়ের বান্ডল অফার', 'split panel — deep pine-green panel on one side with the two books tilted and overlapping, warm cream panel on the other side', 'soft warm spotlight glow behind the tilted covers', 'small taupe benefit chips and one circular price badge', 'generous, warm and premium', 'দুই বই একসাথে, সাশ্রয় বেশি!', 'বই book বান্ডল bundle অফার offer দুই সেট', 12, 'book-bundle-offer', 'bundle-offer', 'warm'],
+    ['সিরিজ ফুটার কার্ড', 'warm ivory lesson card with a deep pine-green footer strip holding mini book covers and a call to action', 'fine golden dust in soft window light', 'thin pine hairline frame, sage accents', 'warm, trustworthy and premium', 'আজকের পাঠ, প্রতিদিনের অভ্যাস!', 'বই book সিরিজ series পাঠ lesson ফুটার ভাষা', 12, 'book-series-footer', 'series-footer', 'warm'],
+    ['উচ্চারণ কার্ড', 'warm cream backdrop, one giant word as hero with the Bengali phonetic pronunciation large beneath it in brick red', 'soft warm light halo behind the giant word', 'small sound-wave line art in sage green', 'focused, warm and premium', 'শুনে শুনে উচ্চারণ শিখুন!', 'বই book উচ্চারণ pronunciation phonetic ভাষা শেখা', 12, 'book-pronunciation', 'pronunciation', 'warm'],
+    ['শব্দ তালিকা কার্ড', 'warm ivory backdrop, a calm themed vocabulary table with alternating sage-tinted rows and gold hairlines', 'soft warm window light from one side', 'one small themed prop in a corner, softly blurred', 'organised, warm and premium', 'এক থিমের সব শব্দ এক কার্ডে!', 'বই book শব্দ তালিকা vocabulary থিম ভাষা শেখা', 12, 'book-vocab-list', 'vocab-list', 'warm'],
+    ['ভাষা শেখার প্রিমিয়াম কভার হিরো', 'warm ivory-cream studio backdrop, the book huge as a realistic 3D mockup, deep pine-green and brick-red accents rationed to small details', 'slow sweep of warm golden light across the cover', 'glossy surface reflection, soft shadow, maximum whitespace', 'bold, warm and premium', 'নতুন ভাষা, নতুন দরজা!', 'বই book ভাষা language কভার cover হিরো শেখা', 12, 'book-language-hero', 'language-hero', 'warm']
   ];
   BOOK_RAW.forEach(function (r) { SAMPLE_MAP[r[0]] = r[8]; });
   SAMPLE_SUBJECTS['book-new-release'] = 'নতুন বই, সোনালি পাপড়ি ঝরছে';
@@ -644,6 +656,14 @@
   SAMPLE_SUBJECTS['book-kids'] = 'রংধনু-তারা আঁকা শিশুতোষ বই';
   SAMPLE_SUBJECTS['book-guide'] = 'পাঠ্যবইয়ের স্তূপ, নোটবুক ও ল্যাম্প';
   SAMPLE_SUBJECTS['book-bestseller'] = 'পেডেস্টালে বই, সোনালি স্পটলাইট';
+  SAMPLE_SUBJECTS['book-daily-word'] = 'নম্বরযুক্ত সিরিজ পিল, বিশাল শব্দ, উদাহরণ বক্স';
+  SAMPLE_SUBJECTS['book-word-story'] = 'শব্দ গঠনের তিনটি টাইল';
+  SAMPLE_SUBJECTS['book-sentence'] = 'বাক্য গঠনের তিন কলাম';
+  SAMPLE_SUBJECTS['book-bundle-offer'] = 'স্প্লিট প্যানেলে হেলানো দুই বই, প্রাইস ব্যাজ';
+  SAMPLE_SUBJECTS['book-series-footer'] = 'পাঠ কার্ড, সবুজ ফুটারে মিনি কভার';
+  SAMPLE_SUBJECTS['book-pronunciation'] = 'বিশাল শব্দ, লাল উচ্চারণ';
+  SAMPLE_SUBJECTS['book-vocab-list'] = 'থিমভিত্তিক শব্দ তালিকার টেবিল';
+  SAMPLE_SUBJECTS['book-language-hero'] = 'ওয়ার্ম ক্রিমে ভাষা বইয়ের 3D কভার হিরো';
 
   /* Append book styles last so existing style ids/archetypes stay
      unchanged. */
@@ -655,6 +675,7 @@
       category: 'বই মার্কেটিং',
       book: true,
       bookLayout: r[9],
+      warmGrade: r[10] === 'warm',
       scene: r[1],
       movement: r[2],
       props: r[3],

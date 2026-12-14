@@ -220,8 +220,22 @@
     'novel': 'LAYOUT (novel): moody cinematic literary scene — the book beside a rain-streaked window with soft bokeh lights and a single rose, warm dramatic light, headline in the clean area above.',
     'kids': 'LAYOUT (children\'s book): bright cheerful composition, the colourful book huge and friendly, colour pencils and paper stars around it, headline big and playful-elegant in the clean cream area. No animals, no people, no cartoon characters.',
     'guide': 'LAYOUT (textbook/guide): clean bright study-desk composition, the book stacked neatly with an open blank notebook, pencils and desk lamp, morning light, headline in the clean area above. Trustworthy and focused.',
-    'bestseller': 'LAYOUT (bestseller): the book standing proud on a small pedestal under a golden spotlight, laurel wreath decoration beside it, ONE small elegant gold badge reading "বেস্টসেলার" in a top corner (this badge is the only badge allowed), headline in the clean area above.'
+    'bestseller': 'LAYOUT (bestseller): the book standing proud on a small pedestal under a golden spotlight, laurel wreath decoration beside it, ONE small elegant gold badge reading "বেস্টসেলার" in a top corner (this badge is the only badge allowed), headline in the clean area above.',
+    'daily-word': 'LAYOUT (daily word card): numbered daily-series pill at the top (e.g. "পর্ব ০১"), ONE giant hero word/character huge in the centre in deep pine green, its Bengali phonetic pronunciation directly beneath it in brick red, the meaning below that, then one clean white example-sentence box with a thin brick-red left rule near the bottom. Hairline pine-green frame around the whole card, lots of warm ivory whitespace.',
+    'word-story': 'LAYOUT (word story / etymology): headline at the top, then three calm rounded tiles in a row showing how the word is built part by part (each tile: one part large, its meaning small beneath), muted gold hairline dividers, then one short explanation line in a clean white box with a brick-red left rule. Hairline pine frame, warm ivory whitespace.',
+    'sentence': 'LAYOUT (sentence building): headline at the top, then three clean columns with small taupe header chips (কর্তা / ক্রিয়া / কর্ম or the equivalent parts of the sentence being taught), one word per column large in pine green with its Bengali meaning beneath, muted gold hairlines between columns, then the full example sentence in a white box with a brick-red left rule at the bottom.',
+    'bundle-offer': 'LAYOUT (two-book bundle offer): split panel — one side a deep pine-green panel with the TWO attached book covers tilted and overlapping each other like a premium product shot with soft shadows, the other side warm cream holding the headline, two or three small taupe benefit chips, and ONE circular price badge. Covers exactly as provided, only tilted/overlapped, never redrawn.',
+    'series-footer': 'LAYOUT (series lesson card with footer): warm ivory lesson card — numbered series pill at top, giant hero word/line in the centre, phonetic in brick red and meaning beneath, example box with red left rule — and a deep pine-green footer strip across the very bottom holding small mini versions of the attached book cover(s) on one side and a short call-to-action line on the other. (This footer strip is part of this layout and is allowed.)',
+    'pronunciation': 'LAYOUT (pronunciation focus): ONE giant hero word huge in the centre in deep pine green, the Bengali phonetic pronunciation very large directly beneath it in brick red as the second hero, the meaning in smaller pine text below, delicate sage-green sound-wave line art behind the word, hairline pine frame, vast warm ivory whitespace.',
+    'vocab-list': 'LAYOUT (themed vocabulary list): headline at the top with a small theme pill, then a calm vocabulary table of 5-6 rows — word on one side, Bengali phonetic in brick red, meaning on the other side — alternating very light sage-tinted rows separated by muted gold hairlines, generous row padding, hairline pine frame.',
+    'language-hero': 'LAYOUT (language-learning cover hero): the attached book huge as a realistic 3D hardcover mockup at a slight angle on a glossy warm-ivory surface with soft reflection and shadow, headline in the clean cream area above, deep pine-green and brick-red used only as small rationed accents (a hairline, a small pill, one accent word). Maximum whitespace, premium publisher campaign.'
   };
+
+  /* Premium warm colour grading for the language-learning series:
+     warm ivory / deep pine / rationed brick red. The grading applies
+     to background, light and typography ONLY — the book cover itself
+     keeps its exact original colours and text. */
+  var WARM_GRADE_RULE = '- PREMIUM COLOUR GRADING (very important): grade the whole scene warm and editorial — warm ivory-cream background (#F7F1E3), deep pine green (#1E4A38) for headline/hero typography, brick red (#A62B1F) as a RATIONED accent only (about 5-10% of the frame: phonetic line, small pill, thin rule — never a big red block except the bundle panel), soft sage/mint tints, taupe chips, muted gold hairlines. Warm colour temperature, soft tonal contrast, low-to-medium saturation, gentle soft shadows, no harsh neon, no cold blue cast. This grading applies to the background, lighting and typography ONLY — the book cover itself keeps its EXACT original colours and text, ungraded.';
 
   function buildBookCommand(style, input) {
     var brand = clean(input.brand) || 'আপনার ব্র্যান্ড';
@@ -245,12 +259,14 @@
     lines.push('STRICT RULES:');
     lines.push('- COVER FIDELITY (very important): the book cover must stay EXACTLY as in the attached photo — same cover design, same colours, same title/author text printed on the cover, same artwork. Do NOT redraw the cover, do NOT recolor it, do NOT change, remove or add any text or artwork on the cover, do not invent a different cover. You may present the same cover as a realistic 3D book mockup (spine, page edges, natural shadow and reflection) but the cover face itself stays pixel-true to the attached photo.');
     lines.push('- COLOUR FIDELITY: the book and cover keep their REAL original colours exactly as in the attached photo — no colour grading, tint or filter on the book. Only the background, props and lighting around the book may change.');
+    if (style.warmGrade) lines.push(WARM_GRADE_RULE);
     lines.push('- No people, no faces, no hands, no skin, no animals — always. Halal, figure-free advertising only; this rule can never be switched off. The author is shown by NAME TYPOGRAPHY ONLY, never a photo or face.');
     if (hasLogo) lines.push(LOGO_RULE);
     lines.push('- ONLY the exact text below, spelled exactly as written. Absolutely NO feature list, NO checkmarks, NO discount stickers, NO order button, NO bottom strip, NO watermark, NO extra words' +
       (style.bookLayout === 'bestseller' ? ' (except the one small "বেস্টসেলার" badge described below)' : '') +
       (style.bookLayout === 'preorder' ? ' (except the one small "প্রি-অর্ডার" pill described below)' : '') +
-      (priceOn ? '.' : ', NO website, NO phone number, NO price.'));
+      (style.warmGrade ? ' (except the lesson-card elements described in the layout below: numbered series pill, hero word, phonetic, meaning, example box, vocabulary rows, benefit chips, circular price badge and footer call-to-action — use the headline/sub-line/book name given below for those, and if a word or example is not given, invent ONE simple correct example for the book\'s subject; keep every such element short, exact and uncluttered)' : '') +
+      (priceOn ? '.' : ', NO website, NO phone number' + (style.bookLayout === 'bundle-offer' ? ' (the circular badge shows the bundle price only if a price is given below; otherwise leave the badge with the words "বান্ডল অফার")' : ', NO price') + '.'));
     lines.push(TEXT_RULE);
     lines.push('');
     lines.push('DESIGN:');
@@ -328,7 +344,7 @@
     if (style && style.book) {
       var book = buildBookCommand(style, input);
       return variation ? book + '\n\n' + variation.directive +
-        '\nIMPORTANT for this book card: the attached cover stays EXACTLY as provided in every variation (same cover design, colours and cover text); vary only the background, lighting, mockup angle and composition. This is design ' + (variationIndex + 1) + ' of ' + variationTotal +
+        '\nIMPORTANT for this book card: the attached cover stays EXACTLY as provided in every variation (same cover design, colours and cover text); vary only the background, lighting, mockup angle and composition.' + (style.warmGrade ? ' Keep the premium warm grading palette (warm ivory #F7F1E3, deep pine #1E4A38, rationed brick red #A62B1F) and the lesson-card layout structure in every variation.' : '') + ' This is design ' + (variationIndex + 1) + ' of ' + variationTotal +
         ' separate book-marketing designs for the same book.' : book;
     }
     if (style && style.editorial) {
