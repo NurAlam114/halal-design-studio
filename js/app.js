@@ -205,7 +205,7 @@
   /* ---------- style catalogue ---------- */
   /* Realistic finished-poster sample thumbnails: each style has an
      explicit sample whose subject matches its name/headline
-     (js/prompt-styles.js SAMPLE_MAP) — 136 styles, 136 distinct samples. */
+     (js/prompt-styles.js SAMPLE_MAP) — 148 styles, 148 distinct samples. */
   function sampleUrl(file) {
     var path = 'assets/samples/' + file + '.webp';
     return (window.DS_SAMPLE_DATA && window.DS_SAMPLE_DATA[path]) || path;
@@ -284,8 +284,13 @@
       $('fLeftLabel').value = style.leftLabel || 'সাধারণটা';
       $('fRightLabel').value = style.rightLabel || 'আমাদেরটা';
     }
+    /* book styles: show book title + author fields; cover attaches
+       exactly as provided, author by name typography only */
+    $('bookFields').hidden = !style.book;
     $('selectedStyleNote').textContent = style.comparison
       ? 'কম্পারিজন কার্ডে থাকবে: দুই পাশে দুই প্রোডাক্ট, পরিষ্কার ভাগ আর দুই পাশের লেবেল, উপরে একটা হেডলাইন। তুলনা সৎভাবে হবে — অন্য পাশে ভুয়া মরিচা/ময়লা বসবে না, দুই প্রোডাক্টের আসল রঙই থাকবে।'
+      : style.book
+      ? 'বইয়ের কার্ডে থাকবে: আপনার বইয়ের কভার হুবহু (রঙ/লেখা বদলাবে না), রিয়েলিস্টিক 3D মকআপ আর প্রিমিয়াম আলো, উপরে একটা হেডলাইন, বই ও লেখকের নাম সুন্দর টাইপোগ্রাফিতে। লেখকের ছবি/মুখ থাকবে না।'
       : 'ডিজাইনে থাকবে: বড় প্রোডাক্ট, একটা মুভমেন্ট (স্প্ল্যাশ/ধোঁয়া/আলো), প্রচুর ফাঁকা জায়গা, শুধু ব্র্যান্ড + হেডলাইন + সাব-লাইন। ফিচারের লিস্ট, ব্যাজ, ভিড়ভাট্টা — কিছুই না।';
     renderLogoDownload();
     renderChips();
@@ -361,6 +366,8 @@
       product2: $('fProduct2').value,
       leftLabel: $('fLeftLabel').value,
       rightLabel: $('fRightLabel').value,
+      bookTitle: $('fBookTitle').value,
+      author: $('fAuthor').value,
       headline: $('fHeadline').value,
       sub: $('fSub').value,
       halal: true, /* permanent — halal can never be switched off */
@@ -455,6 +462,8 @@
       : 'রেডি — কপি করে ChatGPT-তে ছবিসহ পেস্ট করুন';
     $('commandHint').textContent = (style.comparison
       ? 'মনে রাখুন: কম্পারিজন কার্ডের জন্য কমান্ডের সাথে দুইটা প্রোডাক্টের ছবি' + (input.hasLogo ? ' আর আপনার লোগো — তিনটাই' : '') + ' অ্যাটাচ করতে হবে। প্রথম ছবিটা বাম/উপরের পাশে, দ্বিতীয় ছবিটা ডান/নিচের পাশে বসবে।'
+      : style.book
+      ? 'মনে রাখুন: বইয়ের কার্ডের জন্য কমান্ডের সাথে বইয়ের কভারের ছবি' + (input.hasLogo ? ' আর আপনার লোগো — দুটোই' : '') + ' অ্যাটাচ করতে হবে। কভারটা হুবহু আপনার দেওয়া কভারই থাকবে — রঙ বা লেখা বদলাবে না।'
       : input.hasLogo
       ? 'মনে রাখুন: কমান্ডের সাথে প্রোডাক্টের ছবি আর আপনার লোগো — দুটোই অ্যাটাচ করতে হবে। লোগোটা নিচের “লোগো ডাউনলোড করুন” বাটন থেকে নামিয়ে নিন।'
       : 'মনে রাখুন: কমান্ডের সাথে প্রোডাক্টের ছবি অ্যাটাচ করতে হবে। ব্র্যান্ড সেটআপে লোগো দিলে ডিজাইনে আপনার আসল লোগোটাই প্রিমিয়ামভাবে বসবে।') +
@@ -557,15 +566,20 @@
     var hint = $('attachLogoHint');
     if (!btn || !hint) return;
     var isCompare = !!(currentStyle() && currentStyle().comparison);
+    var isBook = !!(currentStyle() && currentStyle().book);
     if (brand && brand.logo) {
       btn.hidden = false;
       hint.textContent = isCompare
         ? 'কম্পারিজন কার্ড: ChatGPT/Gemini-তে দুইটা প্রোডাক্টের ছবি আর এই লোগো — তিনটাই অ্যাটাচ করুন। ডিজাইনে হুবহু এই লোগোটাই প্রিমিয়ামভাবে বসবে।'
+        : isBook
+        ? 'বইয়ের কার্ড: ChatGPT/Gemini-তে বইয়ের কভারের ছবি আর এই লোগো — দুটোই অ্যাটাচ করুন। কভার আর লোগো দুটোই হুবহু বসবে।'
         : 'আপনার লোগো সেভ করা আছে: ChatGPT/Gemini-তে প্রোডাক্টের ছবির পাশাপাশি এই লোগোটাও অ্যাটাচ করুন — ডিজাইনে হুবহু এই লোগোটাই প্রিমিয়ামভাবে বসবে।';
     } else {
       btn.hidden = true;
       hint.textContent = isCompare
         ? 'কম্পারিজন কার্ড: ChatGPT/Gemini-তে দুইটা প্রোডাক্টের ছবি অ্যাটাচ করুন — প্রথমটা বাম/উপরের পাশে, দ্বিতীয়টা ডান/নিচের পাশে বসবে।'
+        : isBook
+        ? 'বইয়ের কার্ড: ChatGPT/Gemini-তে বইয়ের কভারের ছবি অ্যাটাচ করুন — কভারটা হুবহু আপনার দেওয়া কভারই থাকবে, রঙ বা লেখা বদলাবে না।'
         : 'টিপস: ব্র্যান্ড সেটআপে লোগো সেভ করে রাখলে এখান থেকে ডাউনলোড করে প্রোডাক্টের ছবির সাথে অ্যাটাচ করতে পারবেন, আর ডিজাইনে আপনার আসল লোগোটাই বসবে।';
     }
   }
@@ -722,6 +736,8 @@
             if (inp.leftLabel) $('fLeftLabel').value = inp.leftLabel;
             if (inp.rightLabel) $('fRightLabel').value = inp.rightLabel;
             $('fProduct2').value = inp.product2 || '';
+            $('fBookTitle').value = inp.bookTitle || '';
+            $('fAuthor').value = inp.author || '';
             updateHeadlineCount();
             var restored = (h.variations && h.variations.length)
               ? h.variations
@@ -841,7 +857,7 @@
       renderStyles(true);
     });
 
-    ['fProduct', 'fProduct2', 'fLeftLabel', 'fRightLabel', 'fHeadline', 'fSub', 'fPrice', 'fOldPrice', 'fExtra'].forEach(function (id) {
+    ['fProduct', 'fProduct2', 'fLeftLabel', 'fRightLabel', 'fBookTitle', 'fAuthor', 'fHeadline', 'fSub', 'fPrice', 'fOldPrice', 'fExtra'].forEach(function (id) {
       $(id).addEventListener('input', function () { markStale(); updateCaption(); });
     });
     /* product name drives headline/sub suggestions + placeholders live */

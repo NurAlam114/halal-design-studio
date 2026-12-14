@@ -203,6 +203,95 @@
     return lines.join('\n');
   }
 
+
+  /* Book-marketing photo-card command: the customer's book cover is
+     the hero and must survive EXACTLY as provided (no redraw, no
+     recolor, no text change on the cover). Author is shown by name
+     typography only — never a face/photo (halal). */
+  var BOOK_LAYOUTS = {
+    'new-release': 'LAYOUT (new book launch): the book standing upright huge and centred-right like a proud launch hero, soft golden petals/sparkles drifting, headline in the clean cream area at the top, one small elegant launch ribbon accent.',
+    'cover-hero': 'LAYOUT (cover hero 3D mockup): the book as a realistic 3D hardcover mockup at a slight angle, huge, pages and spine visible with real thickness, soft spotlight, glossy surface reflection, headline in the clean area above/beside it.',
+    'quote': 'LAYOUT (quote card): calm reading-table scene with the book resting naturally; the quote (sub-line) typeset large and elegant in the clean empty area like a literary quote card, headline smaller above it. Lots of breathing space.',
+    'author': 'LAYOUT (author introduction): elegant stack of the author\'s books with a fountain pen, blurred library behind; the AUTHOR NAME typeset large and elegant as the hero typography. NO photo or face of the author anywhere — name typography only.',
+    'preorder': 'LAYOUT (pre-order): the book presented gift-style with an elegant ribbon and bookmark, one small tasteful pill label "প্রি-অর্ডার" in a top corner, headline in the clean cream area, eager premium mood.',
+    'bundle': 'LAYOUT (book set/bundle): the set of books fanned/stacked artfully together as one generous bundle hero, every cover exactly as provided, headline in the clean area above.',
+    'flat-lay': 'LAYOUT (reading mood flat-lay): top-down flat-lay photographed directly from above — open book arranged diagonally with tea cup, blanket corner and leaves around it, soft even daylight, headline in the empty surface space at the top corner.',
+    'islamic': 'LAYOUT (Islamic book): serene composition with soft arch-shaped window light, prayer beads resting beside the book, white flowers, headline in the clean cream area. Respectful and calm; do not add any religious calligraphy or text beyond the exact text below.',
+    'novel': 'LAYOUT (novel): moody cinematic literary scene — the book beside a rain-streaked window with soft bokeh lights and a single rose, warm dramatic light, headline in the clean area above.',
+    'kids': 'LAYOUT (children\'s book): bright cheerful composition, the colourful book huge and friendly, colour pencils and paper stars around it, headline big and playful-elegant in the clean cream area. No animals, no people, no cartoon characters.',
+    'guide': 'LAYOUT (textbook/guide): clean bright study-desk composition, the book stacked neatly with an open blank notebook, pencils and desk lamp, morning light, headline in the clean area above. Trustworthy and focused.',
+    'bestseller': 'LAYOUT (bestseller): the book standing proud on a small pedestal under a golden spotlight, laurel wreath decoration beside it, ONE small elegant gold badge reading "বেস্টসেলার" in a top corner (this badge is the only badge allowed), headline in the clean area above.'
+  };
+
+  function buildBookCommand(style, input) {
+    var brand = clean(input.brand) || 'আপনার ব্র্যান্ড';
+    var bookTitle = clean(input.bookTitle) || clean(input.product);
+    var author = clean(input.author);
+    var headline = clean(input.headline) || style.headline;
+    var sub = clean(input.sub);
+    var priceOn = !!input.priceOn && clean(input.price);
+    var hasLogo = !!input.hasLogo;
+    var tagline = clean(input.tagline);
+    var extra = clean(input.extra);
+    var layout = BOOK_LAYOUTS[style.bookLayout] || BOOK_LAYOUTS['cover-hero'];
+
+    var lines = [];
+    lines.push('Create a premium, minimal, square (1:1) BOOK MARKETING photo-card poster using the attached book cover photo' +
+      (bookTitle ? ' of the book "' + bookTitle + '"' : '') +
+      (author ? ' by ' + author : '') +
+      (hasLogo ? ', plus the attached brand/publisher logo (last attached image)' : '') +
+      '. This must look like a high-end publisher advertisement shot by a professional studio, NOT like a typical crowded Facebook sales post and NOT obviously AI-generated.');
+    lines.push('');
+    lines.push('STRICT RULES:');
+    lines.push('- COVER FIDELITY (very important): the book cover must stay EXACTLY as in the attached photo — same cover design, same colours, same title/author text printed on the cover, same artwork. Do NOT redraw the cover, do NOT recolor it, do NOT change, remove or add any text or artwork on the cover, do not invent a different cover. You may present the same cover as a realistic 3D book mockup (spine, page edges, natural shadow and reflection) but the cover face itself stays pixel-true to the attached photo.');
+    lines.push('- COLOUR FIDELITY: the book and cover keep their REAL original colours exactly as in the attached photo — no colour grading, tint or filter on the book. Only the background, props and lighting around the book may change.');
+    lines.push('- No people, no faces, no hands, no skin, no animals — always. Halal, figure-free advertising only; this rule can never be switched off. The author is shown by NAME TYPOGRAPHY ONLY, never a photo or face.');
+    if (hasLogo) lines.push(LOGO_RULE);
+    lines.push('- ONLY the exact text below, spelled exactly as written. Absolutely NO feature list, NO checkmarks, NO discount stickers, NO order button, NO bottom strip, NO watermark, NO extra words' +
+      (style.bookLayout === 'bestseller' ? ' (except the one small "বেস্টসেলার" badge described below)' : '') +
+      (style.bookLayout === 'preorder' ? ' (except the one small "প্রি-অর্ডার" pill described below)' : '') +
+      (priceOn ? '.' : ', NO website, NO phone number, NO price.'));
+    lines.push(TEXT_RULE);
+    lines.push('');
+    lines.push('DESIGN:');
+    lines.push('- Scene: ' + style.scene + '.');
+    lines.push('- ' + layout);
+    lines.push('- Movement element: ' + style.movement + '.');
+    lines.push('- Props: ' + style.props + '. Lots of empty breathing space everywhere.');
+    lines.push('- Mood: ' + style.mood + '. Cinematic soft shadows, photorealistic, calm and luxurious.');
+    lines.push('');
+    lines.push('TEXT (elegant bold Bangla typography, dark ink colour, in the clean empty area; never overlapping the book cover):');
+    if (hasLogo) {
+      lines.push('- Brand/publisher logo (last attached image) in the top corner on the clean empty area, placed exactly as provided per the logo rule above — balanced premium size, generous padding, never overlapping the book or headline. No typed brand name.');
+    } else {
+      lines.push('- Small letter-spaced brand/publisher name, elegantly typeset in the top corner, exactly as written: "' + brand + '"');
+      if (tagline) lines.push('- Tiny elegant tagline directly under the brand name, exactly as written: "' + tagline + '"');
+    }
+    lines.push('- One big headline only: "' + headline + '"');
+    if (bookTitle) lines.push('- Book name in elegant typography below the headline, exactly as written: "' + bookTitle + '"');
+    if (author) {
+      lines.push(style.bookLayout === 'author'
+        ? '- Author name LARGE and elegant as the hero typography, exactly as written: "' + author + '" (name only — no photo, no face)'
+        : '- Author name in smaller elegant typography under the book name, exactly as written: "' + author + '"');
+    }
+    if (sub) {
+      lines.push(style.bookLayout === 'quote'
+        ? '- The quote, typeset large and elegant like a literary quote card, exactly as written: "' + sub + '"'
+        : '- One short sub-line below in smaller regular weight: "' + sub + '"');
+    }
+    if (priceOn) {
+      var priceLine = '- One small elegant price line below the sub-line: "' + clean(input.price) + '"';
+      if (clean(input.oldPrice)) priceLine += ' with the old price "' + clean(input.oldPrice) + '" struck through beside it';
+      priceLine += '. Keep it subtle and premium, not a sales sticker.';
+      lines.push(priceLine);
+      var contact = contactLine(input);
+      if (contact) lines.push('- One small elegant contact line below the price, exactly as written: "' + contact + '"');
+    }
+    if (extra) lines.push('- Extra instruction from the shop owner: ' + extra);
+    lines.push('- Nothing else. No other text anywhere in the image.');
+    return lines.join('\n');
+  }
+
   /* Multiple-design variations: same product/brand/headline and every
      strict rule, but visibly different layout, background and
      composition per variation so the customer gets real choices. */
@@ -235,6 +324,12 @@
       return variation ? comparison + '\n\n' + variation.directive +
         '\nIMPORTANT for this comparison card: keep the two sides and their labels on the SAME sides as above (do not swap left/right), keep the clean split and honest-comparison rules; vary only the background tone, badge style and composition details. This is design ' + (variationIndex + 1) + ' of ' + variationTotal +
         ' separate comparison designs for the same two products.' : comparison;
+    }
+    if (style && style.book) {
+      var book = buildBookCommand(style, input);
+      return variation ? book + '\n\n' + variation.directive +
+        '\nIMPORTANT for this book card: the attached cover stays EXACTLY as provided in every variation (same cover design, colours and cover text); vary only the background, lighting, mockup angle and composition. This is design ' + (variationIndex + 1) + ' of ' + variationTotal +
+        ' separate book-marketing designs for the same book.' : book;
     }
     if (style && style.editorial) {
       var editorial = buildEditorialCommand(style, input);
@@ -393,7 +488,10 @@
 
     var lines = [];
     if (headline) lines.push(headline);
-    if (product && product !== headline) lines.push(product + (brand ? ' — ' + brand : ''));
+    var bookTitle = clean(input.bookTitle);
+    var author = clean(input.author);
+    if (bookTitle) lines.push(bookTitle + (author ? ' — ' + author : ''));
+    else if (product && product !== headline) lines.push(product + (brand ? ' — ' + brand : ''));
     if (sub) lines.push(sub);
     if (input.priceOn && clean(input.price)) {
       lines.push('দাম: ' + clean(input.price) + (clean(input.oldPrice) ? ' (আগে ' + clean(input.oldPrice) + ')' : ''));
@@ -413,7 +511,8 @@
       'ট্রাভেল': ['#ভ্রমণ', '#ট্যুর', '#ছুটি'],
       'জুয়েলারি': ['#গহনা', '#জুয়েলারি', '#সোনা'],
       'সার্ভিস ও অন্যান্য': ['#সার্ভিস', '#বিশ্বাস', '#ঢাকা'],
-      'কম্পারিজন': ['#কম্পারিজন', '#পার্থক্যদেখুন', '#আসলচিনুন']
+      'কম্পারিজন': ['#কম্পারিজন', '#পার্থক্যদেখুন', '#আসলচিনুন'],
+      'বই মার্কেটিং': ['#বই', '#নতুনবই', '#বইপড়ুন', '#বাংলাবই']
     };
     if (catTags[category]) tags = catTags[category].concat(tags);
     if (brand) {

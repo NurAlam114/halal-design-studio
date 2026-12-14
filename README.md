@@ -14,7 +14,7 @@ limit system at all** — no trial cap, no paywall, no membership gate.
 In-app AI generation was rejected: quality image APIs cost ~৳4–8.5/design.
 
 **How we beat the competitor:**
-- **136 original styles** across 9 categories (incl. new কম্পারিজন comparison photo-card category, 12 styles: glass vs steel, ours vs ordinary, before/after, premium vs cheap, inside-outside, VS, small vs big, light vs heavy, new vs old, real vs fake, combo, diagonal — honest comparison, no fake rust/dirt) (incl. 1 no-person fashion-editorial watch style inside ফ্যাশন) with **search + favourites + category filters** (competitor's
+- **148 original styles** across 10 categories (incl. কম্পারিজন comparison photo-card category, 12 styles with photorealistic samples: glass vs steel, ours vs ordinary, before/after, premium vs cheap, inside-outside, VS, small vs big, light vs heavy, new vs old, real vs fake, combo, diagonal — honest comparison, no fake rust/dirt; and new বই মার্কেটিং book-marketing category, 12 styles: new release, cover hero 3D mockup, quote card, author intro (name typography only, no face), pre-order, bundle, reading mood, Islamic book, novel, kids book, textbook/guide, bestseller — cover stays exactly as provided) (incl. 1 no-person fashion-editorial watch style inside ফ্যাশন) with **search + favourites + category filters** (competitor's
   123-style catalogue has no search/favourites and is imbalanced).
 - **Multi-brand kit** (competitor: 1 brand per account).
 - **Completely free + unlimited** (competitor: paid, no free generation).
@@ -59,7 +59,7 @@ In-app AI generation was rejected: quality image APIs cost ~৳4–8.5/design.
   the landing hero (`assets/kettle-poster.webp`, our own generated sample).
 - **Before/after comparison slider** (সাধারণ ChatGPT vs আমাদের ডিজাইন) using
   our two kettle posters, drag/touch/keyboard accessible.
-- **Realistic sample thumbnails**: 136 finished-poster samples
+- **Realistic sample thumbnails**: 148 finished-poster samples
   (one per style in `assets/samples/`, 640px webp), explicitly mapped in
   `js/prompt-styles.js` (`SAMPLE_MAP`) so each card's photo, style name
   and headline are about the same product — no repeats, no placeholders.
@@ -90,14 +90,14 @@ images inlined, ~1.2MB) or `index.html` directly in a browser.
 |---|---|
 | `index.html` | Landing, 3-step flow (স্টাইল → লিখুন → কমান্ড), brands, history, bonus tool, free launch offer, footer usage stats |
 | `css/styles.css` | All styling, mobile-responsive |
-| `js/prompt-styles.js` | 136 original prompt styles (scene/movement/props/mood/composition), categories, headline chips, search |
+| `js/prompt-styles.js` | 148 original prompt styles (scene/movement/props/mood/composition), categories, headline chips, search |
 | `js/product-suggestions.js` | 39-product Bangla/English keyword dictionary → headline + sub-line suggestions per product, Node-testable |
 | `js/command.js` | Command builder (strict premium-simple rules), fix-it prompts, caption+hashtag generator — pure logic, Node-testable |
 | `js/app.js` | Catalogue UI, search/favourites, write form, variation picker, usage counter, multi-brand kit, history, bonus tool wiring |
 | `js/templates.js` + `js/render.js` | Bonus in-app canvas template designer (secondary tool, collapsed section) |
 | `assets/kettle-poster.webp` | Our own premium sample poster (hero + comparison "after") |
 | `assets/kettle-ordinary.webp` | Cluttered ordinary poster (comparison "before") |
-| `assets/samples/*.webp` | 136 realistic sample posters (one per style) for style cards |
+| `assets/samples/*.webp` | 148 realistic sample posters (one per style) for style cards |
 | `build-preview.py` | Rebuilds `preview-single-file.html` (inlines CSS/JS/images) |
 | `prompts/premium-simple-kettle.md` | Approved reference prompt / quality bar |
 | `preview-single-file.html` | Bundled one-file preview (CSS/JS/all images inlined) |
@@ -105,7 +105,7 @@ images inlined, ~1.2MB) or `index.html` directly in a browser.
 ## What is real vs placeholder
 
 **Real (works now, client-side):**
-- 136 prompt styles (incl. 1 fashion-editorial watch style inside ফ্যাশন:
+- 148 prompt styles (incl. 1 fashion-editorial watch style inside ফ্যাশন:
   no person at all, serif brand label + Shop Now + maroon strip),
   category filters with counts, search, favourites
 - Command generation with exact Bangla headline/sub-line/brand inserted,
@@ -143,7 +143,7 @@ images inlined, ~1.2MB) or `index.html` directly in a browser.
    brands/history/favourites (e.g. Supabase), device limits if desired.
 2. **Payments (only if pricing returns)** — bKash/Nagad/card via a local
    gateway (EPS, SSLCommerz, aamarPay); instant activation, renewals.
-3. **Style library growth** — 136 → 200+ styles, seasonal/Eid packs,
+3. **Style library growth** — 148 → 200+ styles, seasonal/Eid packs,
    story (9:16) and cover formats, admin panel to add styles without
    deploys, most-used-style analytics.
 4. **Community & trust** — Facebook group, weekly live design class,

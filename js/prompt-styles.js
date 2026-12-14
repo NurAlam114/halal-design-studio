@@ -17,6 +17,7 @@
     'ট্রাভেল',
     'জুয়েলারি',
     'কম্পারিজন',
+    'বই মার্কেটিং',
     'সার্ভিস ও অন্যান্য'
   ];
 
@@ -212,7 +213,8 @@
     'ট্রাভেল': ['ছুটি মানেই নতুন গল্প!', 'ঘুরে আসুন মন ভালো করা জায়গায়!', 'আপনার পরের ভ্রমণ এখান থেকেই!', 'পরিবার নিয়ে নিশ্চিন্ত ভ্রমণ!'],
     'জুয়েলারি': ['আপনার সৌন্দর্যে সোনার ছোঁয়া!', 'বিশেষ দিনে বিশেষ সাজ!', 'এক ঝলকেই সবার নজর!', 'প্রিয়জনের জন্য সেরা উপহার!'],
     'সার্ভিস ও অন্যান্য': ['বিশ্বাসের সেবা, যত্নের ছোঁয়া!', 'আপনার কাজ, আমাদের দায়িত্ব!', 'সহজ সমাধান, নিশ্চিন্ত মন!', 'আজই শুরু করুন নতুন করে!'],
-    'কম্পারিজন': ['পার্থক্যটা নিজেই দেখুন!', 'কোনটা আপনার পছন্দ?', 'একবার দেখলেই বুঝবেন পার্থক্য!', 'আসল চিনুন, নিশ্চিন্তে কিনুন!']
+    'কম্পারিজন': ['পার্থক্যটা নিজেই দেখুন!', 'কোনটা আপনার পছন্দ?', 'একবার দেখলেই বুঝবেন পার্থক্য!', 'আসল চিনুন, নিশ্চিন্তে কিনুন!'],
+    'বই মার্কেটিং': ['নতুন বই এসে গেছে!', 'একবার পড়লেই মন ভরে যাবে!', 'পাঠকদের ভালোবাসায় সেরা!', 'আজই অর্ডার করুন আপনার কপি!']
   };
 
 
@@ -605,6 +607,67 @@
       priceSuggested: false,
       sample: r[8],
       fields: ['ব্র্যান্ড', 'প্রোডাক্টের নাম', 'দ্বিতীয় প্রোডাক্ট', 'বাম লেবেল', 'ডান লেবেল', 'হেডলাইন', 'সাব-লাইন']
+    });
+  });
+
+  /* Book marketing photo-card styles (user request 2026-12-14):
+     নতুন বই, কভার হিরো, উক্তি, লেখক, প্রি-অর্ডার, বান্ডল, পড়ার আবহ,
+     ইসলামিক, উপন্যাস, শিশুতোষ, গাইড, বেস্টসেলার. The customer's
+     book cover must stay EXACTLY as provided; author shown by name
+     typography only (no face/photo — halal).
+     [name, scene, movement, props, mood, headline, keywords, palette,
+      sample, bookLayout] */
+  var BOOK_RAW = [
+    ['নতুন বই প্রকাশ', 'bright cream studio backdrop with soft golden window light, celebratory launch mood', 'soft golden petals and fine sparkles drifting down around the book', 'a few white flowers and a ribbon, softly blurred', 'joyful, premium and literary', 'নতুন বই এসে গেছে!', 'বই book নতুন প্রকাশ launch boi', 6, 'book-new-release', 'new-release'],
+    ['বইয়ের কভার হিরো', 'elegant cream backdrop, the book as a realistic 3D mockup under a soft spotlight', 'a slow sweep of golden light across the cover', 'glossy surface reflection only, maximum whitespace', 'bold, premium and minimal', 'এক মলাটেই মুগ্ধতা!', 'বই book কভার cover মলাট mockup', 7, 'book-cover-hero', 'cover-hero'],
+    ['উক্তি কার্ড', 'calm warm reading-table scene, soft window light, open book with blank pages', 'delicate light particles floating in the sunbeam', 'a cup of tea and reading glasses beside the book', 'thoughtful, calm and literary', 'এক লাইনেই মন ছুঁয়ে যাক!', 'বই book উক্তি quote কবিতা লাইন', 8, 'book-quote', 'quote'],
+    ['লেখক পরিচিতি', 'elegant library backdrop softly blurred, warm golden light, stack of hardcover books', 'fine golden dust particles in the light', 'a fountain pen and blank brass nameplate in front', 'respectful, premium and literary', 'লেখকের কলমে নতুন গল্প!', 'বই book লেখক author পরিচিতি', 6, 'book-author', 'author'],
+    ['প্রি-অর্ডার', 'soft cream backdrop, book presented gift-style with ribbon and bookmark', 'gentle golden sparkles rising around the book', 'a blurred blank calendar page behind, white flowers', 'eager, premium and clean', 'প্রি-অর্ডার চলছে এখনই!', 'বই book প্রি-অর্ডার preorder অর্ডার', 1, 'book-preorder', 'preorder'],
+    ['বইয়ের সেট/বান্ডল', 'warm cream backdrop, a fanned set of hardcover books stacked artfully', 'soft golden light sweeping across the spines', 'a ribbon tying the set, minimal props', 'generous, premium and literary', 'পুরো সেট একসাথে!', 'বই book সেট set বান্ডল bundle সিরিজ', 0, 'book-bundle', 'bundle'],
+    ['পড়ার আবহ', 'top-down flat-lay on a cosy surface, open book, tea cup, knitted blanket corner', 'soft autumn leaves drifting at the edge', 'reading glasses and a small plant, softly blurred', 'cosy, calm and nostalgic', 'বই আর চায়ে বিকেলটা জমুক!', 'বই book পড়া reading চা আবহ flat-lay', 8, 'book-reading-mood', 'flat-lay'],
+    ['ইসলামিক বই', 'serene cream backdrop with soft arch-shaped window light', 'soft golden light particles rising like dawn', 'prayer beads resting beside the book, white flowers', 'peaceful, respectful and premium', 'ঈমানি জ্ঞানের আলো!', 'বই book ইসলামিক islamic দ্বীনি সিরাত', 1, 'book-islamic', 'islamic'],
+    ['উপন্যাস', 'moody literary scene by a rain-streaked window with soft bokeh lights', 'fine rain droplets sparkling on the glass', 'a single red rose beside the book', 'emotional, cinematic and premium', 'গল্পে ডুবে যান আজই!', 'বই book উপন্যাস novel গল্প', 2, 'book-novel', 'novel'],
+    ['শিশুতোষ বই', 'bright cream backdrop, cheerful colourful book with rainbow and stars', 'colourful paper stars floating gently', 'colour pencils scattered at the base', 'joyful, bright and playful', 'ছোট্টদের রঙিন গল্পের জগৎ!', 'বই book শিশু kids ছোট্ট গল্পের বই', 3, 'book-kids', 'kids'],
+    ['পাঠ্যবই/গাইড', 'clean bright study-desk backdrop, morning light, neat stack of textbooks', 'soft light rays and tiny dust particles in the air', 'open blank notebook, pencils and desk lamp', 'focused, trustworthy and clean', 'পরীক্ষায় সেরা প্রস্তুতি!', 'বই book পাঠ্যবই গাইড guide পরীক্ষা', 9, 'book-guide', 'guide'],
+    ['বেস্টসেলার ব্যাজ স্টাইল', 'dark teal-cream gradient backdrop, book on a small pedestal under golden spotlight', 'fine golden sparkles drifting down', 'laurel wreath decoration beside the pedestal', 'proud, luxurious and premium', 'পাঠকদের ভালোবাসায় বেস্টসেলার!', 'বই book বেস্টসেলার bestseller জনপ্রিয়', 7, 'book-bestseller', 'bestseller']
+  ];
+  BOOK_RAW.forEach(function (r) { SAMPLE_MAP[r[0]] = r[8]; });
+  SAMPLE_SUBJECTS['book-new-release'] = 'নতুন বই, সোনালি পাপড়ি ঝরছে';
+  SAMPLE_SUBJECTS['book-cover-hero'] = '3D বইয়ের মকআপ, ডিপ-টিল কভার';
+  SAMPLE_SUBJECTS['book-quote'] = 'খোলা বই, চা ও চশমা';
+  SAMPLE_SUBJECTS['book-author'] = 'বইয়ের স্তূপ, কলম ও নেমপ্লেট (মানুষ নেই)';
+  SAMPLE_SUBJECTS['book-preorder'] = 'রিবন বাঁধা বই, প্রি-অর্ডার';
+  SAMPLE_SUBJECTS['book-bundle'] = 'চারটা বইয়ের সেট ফ্যান করে সাজানো';
+  SAMPLE_SUBJECTS['book-reading-mood'] = 'ফ্ল্যাট-লেই খোলা বই ও চা';
+  SAMPLE_SUBJECTS['book-islamic'] = 'সবুজ-সোনালি জ্যামিতিক কভারের বই, তসবিহ';
+  SAMPLE_SUBJECTS['book-novel'] = 'বৃষ্টির জানালার পাশে উপন্যাস ও গোলাপ';
+  SAMPLE_SUBJECTS['book-kids'] = 'রংধনু-তারা আঁকা শিশুতোষ বই';
+  SAMPLE_SUBJECTS['book-guide'] = 'পাঠ্যবইয়ের স্তূপ, নোটবুক ও ল্যাম্প';
+  SAMPLE_SUBJECTS['book-bestseller'] = 'পেডেস্টালে বই, সোনালি স্পটলাইট';
+
+  /* Append book styles last so existing style ids/archetypes stay
+     unchanged. */
+  BOOK_RAW.forEach(function (r, i) {
+    var archetype = ARCHETYPE_KEYS[(i + 2) % ARCHETYPE_KEYS.length];
+    STYLES.push({
+      id: 'style-' + (STYLES.length + 1),
+      name: r[0],
+      category: 'বই মার্কেটিং',
+      book: true,
+      bookLayout: r[9],
+      scene: r[1],
+      movement: r[2],
+      props: r[3],
+      mood: r[4],
+      composition: archetype,
+      archetype: archetype,
+      layout: 'premium book-marketing photo-card layout (' + r[9] + '): the book cover is the hero exactly as provided, realistic 3D mockup/lighting, headline on top, no clutter',
+      headline: r[5],
+      keywords: r[6],
+      palette: PALETTES[r[7]],
+      priceSuggested: false,
+      sample: r[8],
+      fields: ['ব্র্যান্ড', 'বইয়ের নাম', 'লেখকের নাম', 'হেডলাইন', 'সাব-লাইন']
     });
   });
 
