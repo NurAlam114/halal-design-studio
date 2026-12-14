@@ -118,6 +118,91 @@
     return lines.join('\n');
   }
 
+
+  /* Comparison photo-card command: two products / two sides in one
+     premium card. HONEST comparison only — the other side is never
+     faked dirty, rusty, broken or exaggerated; both products keep
+     their real colours exactly as in the attached photos. */
+  var COMPARE_LAYOUTS = {
+    'vs-split': 'LAYOUT (VS split): clean vertical split down the middle — left product on the left half, right product on the right half, both large on a glossy surface, with one tasteful circular "VS" badge exactly in the centre on the dividing line.',
+    'split': 'LAYOUT (clean split): clean vertical split down the middle — left product on the left half, right product on the right half, both large on a glossy surface with soft reflections.',
+    'muted-split': 'LAYOUT (muted vs premium split): clean vertical split — the left side calm and slightly muted in background and lighting (background only, product colour stays true), the right side brighter, warmer and clearly premium with golden light, so the eye goes to the right product first.',
+    'before-after': 'LAYOUT (before/after): left half is the "before" side, right half is the "after" side, separated by one clean vertical line with a small round slider-handle circle in the centre, like a before/after comparison slider. The after side is brighter and fresher.',
+    'top-bottom': 'LAYOUT (top vs bottom): horizontal split — one product across the top half, the other across the bottom half, separated by one clean horizontal line. The premium/our product gets the brighter spotlight treatment.',
+    'rows': 'LAYOUT (inside-outside rows): two calm horizontal rows with softly rounded corners and a small gap between them — top row shows one side, bottom row shows the other side, each row clearly labelled.',
+    'small-big': 'LAYOUT (small vs big): the same product shown small and refined on the left half and huge and heroic on the right half, clean vertical split, so the size difference is instantly clear.',
+    'combo': 'LAYOUT (single vs combo): left half shows the single product alone; right half shows the combo pack — the products stacked/grouped together beautifully with one small elegant "+" badge between them. Clean vertical split.',
+    'diagonal': 'LAYOUT (diagonal split): the frame is split along one bold diagonal line from top-centre to bottom-centre — left product in the left triangle area, right product in the right triangle area, one tasteful circular "VS" badge in the centre on the diagonal.'
+  };
+
+  function buildComparisonCommand(style, input) {
+    var brand = clean(input.brand) || 'আপনার ব্র্যান্ড';
+    var product = clean(input.product);
+    var product2 = clean(input.product2);
+    var leftLabel = clean(input.leftLabel) || style.leftLabel || 'সাধারণটা';
+    var rightLabel = clean(input.rightLabel) || style.rightLabel || 'আমাদেরটা';
+    var headline = clean(input.headline) || style.headline;
+    var sub = clean(input.sub);
+    var priceOn = !!input.priceOn && clean(input.price);
+    var hasLogo = !!input.hasLogo;
+    var tagline = clean(input.tagline);
+    var extra = clean(input.extra);
+    var layout = COMPARE_LAYOUTS[style.compareLayout] || COMPARE_LAYOUTS['vs-split'];
+
+    var lines = [];
+    lines.push('Create a premium, minimal, square (1:1) COMPARISON photo-card poster using the TWO attached product photos' +
+      (product ? ' — first attached photo: "' + product + '" (left/top side)' : ' (first photo = left/top side)') +
+      (product2 ? ', second attached photo: "' + product2 + '" (right/bottom side)' : ' (second photo = right/bottom side)') +
+      (hasLogo ? ', plus the attached brand logo (last attached image)' : '') +
+      '. This must look like a high-end brand advertisement shot by a professional studio, NOT like a typical crowded Facebook sales post and NOT obviously AI-generated.');
+    lines.push('');
+    lines.push('STRICT RULES:');
+    lines.push('- Keep BOTH products EXACTLY as in their attached photos: same shape, same label, same logo and markings unchanged. Do not redesign, replace or merge the two products.');
+    lines.push('- COLOUR FIDELITY (very important, both sides): each product must keep its REAL original colours exactly as in its attached photo. Do not change, shift, enhance, saturate, tint or filter either product\'s colour in any way. Only the background, props and lighting around the products may change.');
+    lines.push('- HONEST COMPARISON (very important): show the difference fairly. Do NOT add fake rust, dirt, stains, cracks, damage, dullness or any defect to either product, and do not exaggerate. The other side may have a calmer, more muted background and lighting, but the product itself must stay clean, real and true to its photo. Our/premium side wins by brighter premium presentation, not by faking the other side.');
+    lines.push('- No people, no faces, no hands, no skin, no animals — always. Halal, figure-free advertising only; this rule can never be switched off.');
+    if (hasLogo) lines.push(LOGO_RULE);
+    lines.push('- ONLY the exact text below, spelled exactly as written. Absolutely NO feature list' +
+      (style.pointsPerSide ? ' (except the short points allowed below)' : '') +
+      ', NO checkmarks, NO badges, NO discount stickers, NO order button, NO bottom strip, NO watermark, NO extra words' +
+      (priceOn ? '.' : ', NO website, NO phone number, NO price.'));
+    lines.push(TEXT_RULE);
+    lines.push('');
+    lines.push('DESIGN:');
+    lines.push('- Scene: ' + style.scene + '.');
+    lines.push('- ' + layout);
+    lines.push('- Both sides clearly separated and clearly labelled (labels below), each product large and sharp, lots of empty breathing space, headline on top in the clean cream area.');
+    lines.push('- Movement element: ' + style.movement + '.');
+    lines.push('- Props: ' + style.props + '.');
+    lines.push('- Mood: ' + style.mood + '. Cinematic soft shadows, photorealistic, calm and luxurious.');
+    lines.push('');
+    lines.push('TEXT (headline on top centre, elegant bold Bangla typography, dark ink colour; side labels in small elegant pill labels on each side):');
+    if (hasLogo) {
+      lines.push('- Brand logo (last attached image) in the top corner on the clean empty area, placed exactly as provided per the logo rule above — balanced premium size, generous padding, never overlapping the products or headline. No typed brand name.');
+    } else {
+      lines.push('- Small letter-spaced brand name, elegantly typeset in the top corner, exactly as written: "' + brand + '"');
+      if (tagline) lines.push('- Tiny elegant tagline directly under the brand name, exactly as written: "' + tagline + '"');
+    }
+    lines.push('- One big headline only, top centre: "' + headline + '"');
+    if (sub) lines.push('- One short sub-line below the headline in smaller regular weight: "' + sub + '"');
+    lines.push('- Left/top side label pill, exactly as written: "' + leftLabel + '"');
+    lines.push('- Right/bottom side label pill, exactly as written: "' + rightLabel + '"');
+    if (style.pointsPerSide) {
+      lines.push('- Under each side label you may add at most ' + style.pointsPerSide + ' very short honest points (2-3 words each) that are visibly true from the photos — no invented claims, no clutter. If unsure, add none.');
+    }
+    if (priceOn) {
+      var priceLine = '- One small elegant price line below the sub-line: "' + clean(input.price) + '"';
+      if (clean(input.oldPrice)) priceLine += ' with the old price "' + clean(input.oldPrice) + '" struck through beside it';
+      priceLine += '. Keep it subtle and premium, not a sales sticker.';
+      lines.push(priceLine);
+      var contact = contactLine(input);
+      if (contact) lines.push('- One small elegant contact line below the price, exactly as written: "' + contact + '"');
+    }
+    if (extra) lines.push('- Extra instruction from the shop owner: ' + extra);
+    lines.push('- Nothing else. No other text anywhere in the image.');
+    return lines.join('\n');
+  }
+
   /* Multiple-design variations: same product/brand/headline and every
      strict rule, but visibly different layout, background and
      composition per variation so the customer gets real choices. */
@@ -145,6 +230,12 @@
     var variation = (typeof variationIndex === 'number' && variationTotal > 1)
       ? VARIATIONS[Math.max(0, Math.min(VARIATIONS.length - 1, variationIndex))]
       : null;
+    if (style && style.comparison) {
+      var comparison = buildComparisonCommand(style, input);
+      return variation ? comparison + '\n\n' + variation.directive +
+        '\nIMPORTANT for this comparison card: keep the two sides and their labels on the SAME sides as above (do not swap left/right), keep the clean split and honest-comparison rules; vary only the background tone, badge style and composition details. This is design ' + (variationIndex + 1) + ' of ' + variationTotal +
+        ' separate comparison designs for the same two products.' : comparison;
+    }
     if (style && style.editorial) {
       var editorial = buildEditorialCommand(style, input);
       return variation ? editorial + '\n\n' + variation.directive +
@@ -321,7 +412,8 @@
       'স্কিনকেয়ার ও বিউটি': ['#স্কিনকেয়ার', '#বিউটি', '#ত্বকেরযত্ন'],
       'ট্রাভেল': ['#ভ্রমণ', '#ট্যুর', '#ছুটি'],
       'জুয়েলারি': ['#গহনা', '#জুয়েলারি', '#সোনা'],
-      'সার্ভিস ও অন্যান্য': ['#সার্ভিস', '#বিশ্বাস', '#ঢাকা']
+      'সার্ভিস ও অন্যান্য': ['#সার্ভিস', '#বিশ্বাস', '#ঢাকা'],
+      'কম্পারিজন': ['#কম্পারিজন', '#পার্থক্যদেখুন', '#আসলচিনুন']
     };
     if (catTags[category]) tags = catTags[category].concat(tags);
     if (brand) {

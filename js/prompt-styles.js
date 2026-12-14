@@ -16,6 +16,7 @@
     'স্কিনকেয়ার ও বিউটি',
     'ট্রাভেল',
     'জুয়েলারি',
+    'কম্পারিজন',
     'সার্ভিস ও অন্যান্য'
   ];
 
@@ -210,7 +211,8 @@
     'স্কিনকেয়ার ও বিউটি': ['ত্বকে ফিরুক প্রাকৃতিক গ্লো!', 'প্রতিদিনের যত্নে সুন্দর ত্বক!', 'নিজেকে ভালোবাসুন প্রতিদিন!', 'নরম ছোঁয়ায় সতেজ অনুভূতি!'],
     'ট্রাভেল': ['ছুটি মানেই নতুন গল্প!', 'ঘুরে আসুন মন ভালো করা জায়গায়!', 'আপনার পরের ভ্রমণ এখান থেকেই!', 'পরিবার নিয়ে নিশ্চিন্ত ভ্রমণ!'],
     'জুয়েলারি': ['আপনার সৌন্দর্যে সোনার ছোঁয়া!', 'বিশেষ দিনে বিশেষ সাজ!', 'এক ঝলকেই সবার নজর!', 'প্রিয়জনের জন্য সেরা উপহার!'],
-    'সার্ভিস ও অন্যান্য': ['বিশ্বাসের সেবা, যত্নের ছোঁয়া!', 'আপনার কাজ, আমাদের দায়িত্ব!', 'সহজ সমাধান, নিশ্চিন্ত মন!', 'আজই শুরু করুন নতুন করে!']
+    'সার্ভিস ও অন্যান্য': ['বিশ্বাসের সেবা, যত্নের ছোঁয়া!', 'আপনার কাজ, আমাদের দায়িত্ব!', 'সহজ সমাধান, নিশ্চিন্ত মন!', 'আজই শুরু করুন নতুন করে!'],
+    'কম্পারিজন': ['পার্থক্যটা নিজেই দেখুন!', 'কোনটা আপনার পছন্দ?', 'একবার দেখলেই বুঝবেন পার্থক্য!', 'আসল চিনুন, নিশ্চিন্তে কিনুন!']
   };
 
 
@@ -538,6 +540,71 @@
       priceSuggested: false,
       sample: r[9],
       fields: ['ব্র্যান্ড', 'প্রোডাক্টের নাম', 'হেডলাইন', 'সাব-লাইন']
+    });
+  });
+
+
+  /* Comparison photo-card styles (user request 2026-12-14): two
+     products / two sides in one premium card — glass vs steel,
+     ours vs ordinary, before-after, combo etc. Honest comparison
+     only: the other side is never faked dirty/rusty/damaged.
+     [name, scene, movement, props, mood, headline, keywords, palette,
+      sample, compareLayout, leftLabel, rightLabel, pointsPerSide] */
+  var COMPARISON_RAW = [
+    ['গ্লাস বনাম স্টিল', 'bright cream studio backdrop with soft golden window light, clean split scene', 'gentle steam curling up on the glass side, soft light sparkles on the steel side', 'a few mint leaves and water droplets, softly blurred', 'clean, honest and premium', 'গ্লাস বনাম স্টিল — কোনটা ভালো?', 'কম্পারিজন comparison vs গ্লাস glass স্টিল steel কেটলি kettle', 7, 'compare-glass-steel', 'vs-split', 'গ্লাস', 'স্টিল', 0],
+    ['সাধারণটা বনাম আমাদেরটা', 'warm cream backdrop, our side brighter with golden light, other side calm and muted', 'soft golden sparkles drifting over our product side only', 'minimal props, lots of whitespace', 'confident, honest and premium', 'একবার দেখলেই বুঝবেন পার্থক্য!', 'কম্পারিজন comparison আমাদেরটা সাধারণটা পার্থক্য', 0, 'compare-ours', 'muted-split', 'সাধারণটা', 'আমাদেরটা', 3],
+    ['আগে বনাম পরে', 'soft cream backdrop with a before/after slider feel, gentle morning light', 'delicate petals and light sparkles on the after side', 'minimal props, clean surface', 'hopeful, clean and premium', 'যত্নে বদলে যাক প্রতিদিন!', 'কম্পারিজন comparison আগে পরে before after', 4, 'compare-before-after', 'before-after', 'আগে', 'পরে', 0],
+    ['প্রিমিয়াম বনাম সস্তা', 'elegant ivory backdrop, premium side under a soft spotlight', 'a slow sweep of golden light across the premium product', 'nothing else, maximum whitespace', 'luxurious, honest and minimal', 'দাম নয়, মানটাই আসল!', 'কম্পারিজন comparison প্রিমিয়াম premium সস্তা মান', 6, 'compare-premium', 'top-bottom', 'সস্তা', 'প্রিমিয়াম', 3],
+    ['ভেতর-বাইরে তুলনা', 'bright clean backdrop, two calm horizontal rows with rounded corners', 'soft light reflections and tiny sparkles', 'minimal props, lots of breathing space', 'clean, trustworthy and premium', 'ভেতরেও যত্ন, বাইরেও সৌন্দর্য!', 'কম্পারিজন comparison ভেতর বাইরে inside outside', 3, 'compare-inside-outside', 'rows', 'ভেতরে', 'বাইরে', 0],
+    ['দুই প্রোডাক্ট VS', 'airy pale-blue studio backdrop with soft circular bokeh, split scene', 'translucent sound-wave rings and light particles around both products', 'glossy surface reflection only', 'energetic, clean and modern', 'কোনটা আপনার পছন্দ?', 'কম্পারিজন comparison vs দুই প্রোডাক্ট পছন্দ', 3, 'compare-vs', 'vs-split', 'ইয়ারবাড', 'নেকব্যান্ড', 0],
+    ['ছোট বনাম বড়', 'minimal cream backdrop, same product shown small on one side and huge on the other', 'soft spotlight sweep across the big product', 'nothing else, gallery-like whitespace', 'minimal, confident and premium', 'সাইজ যেটাই হোক, কাজে সেরা!', 'কম্পারিজন comparison ছোট বড় সাইজ size', 6, 'compare-small-big', 'small-big', 'ছোট', 'বড়', 0],
+    ['হালকা বনাম ভারী', 'bright sandy backdrop with soft summer sunlight, clean split scene', 'sparkling light reflections dancing around the light product', 'soft palm-leaf shadows at the edge', 'fresh, honest and premium', 'হালকা মানেই আরাম বেশি!', 'কম্পারিজন comparison হালকা ভারী ওজন light heavy', 0, 'compare-light-heavy', 'split', 'হালকা', 'ভারী', 0],
+    ['নতুন বনাম পুরোনো', 'elegant cream backdrop, new side brighter with a soft teal glow', 'fine light particles rising over the new product', 'minimal props, clean surface', 'modern, honest and premium', 'নতুন যুগের নতুন স্টাইল!', 'কম্পারিজন comparison নতুন পুরোনো new old আপগ্রেড', 7, 'compare-new-old', 'vs-split', 'পুরোনো', 'নতুন', 0],
+    ['আসল বনাম নকল সতর্কতা', 'clean ivory backdrop, real side under a golden spotlight, other side calm and muted', 'fine golden sparkles over the real product only', 'soft silk folds at the base, minimal', 'trustworthy, honest and premium', 'আসল চিনুন, নিশ্চিন্তে কিনুন!', 'কম্পারিজন comparison আসল নকল সতর্কতা original fake', 6, 'compare-real-fake', 'muted-split', 'নকল', 'আসল', 3],
+    ['একটা বনাম কম্বো', 'warm cream backdrop, single product on the left, combo pack stacked on the right', 'gentle steam and golden sparkles over the combo side', 'minimal props, clean surface', 'warm, generous and premium', 'কম্বোতে সাশ্রয় আরও বেশি!', 'কম্পারিজন comparison কম্বো combo প্যাক সাশ্রয়', 0, 'compare-combo', 'combo', 'একটা', 'কম্বো প্যাক', 0],
+    ['ডায়াগোনাল কম্পারিজন', 'bright clean kitchen backdrop split along a bold diagonal line', 'steam and light sparkles sweeping along the diagonal', 'fresh herbs and droplets, softly blurred', 'dynamic, clean and premium', 'রান্নাঘরে কোনটা আগে চাই?', 'কম্পারিজন comparison ডায়াগোনাল diagonal vs', 1, 'compare-diagonal', 'diagonal', 'ব্লেন্ডার', 'এয়ার ফ্রায়ার', 0]
+  ];
+  COMPARISON_RAW.forEach(function (r) { SAMPLE_MAP[r[0]] = r[8]; });
+  SAMPLE_SUBJECTS['compare-glass-steel'] = 'গ্লাস কেটলি বনাম স্টিলের পাত্র, VS ব্যাজ';
+  SAMPLE_SUBJECTS['compare-ours'] = 'সাধারণ গুড় বনাম আমাদের মধুর জার';
+  SAMPLE_SUBJECTS['compare-before-after'] = 'আগে গোলাপ সাবান, পরে সিরাম — স্লাইডার হাতল';
+  SAMPLE_SUBJECTS['compare-premium'] = 'উপরে ওয়ালেট, নিচে প্রিমিয়াম হ্যান্ডব্যাগ';
+  SAMPLE_SUBJECTS['compare-inside-outside'] = 'ভেতরে ফ্রিজের সবজি, বাইরে ওয়াশিং মেশিন';
+  SAMPLE_SUBJECTS['compare-vs'] = 'ইয়ারবাড বনাম নেকব্যান্ড, VS ব্যাজ';
+  SAMPLE_SUBJECTS['compare-small-big'] = 'একই ঘড়ি ছোট ও বড় আকারে';
+  SAMPLE_SUBJECTS['compare-light-heavy'] = 'হালকা ক্যাপ বনাম ভারী স্নিকার';
+  SAMPLE_SUBJECTS['compare-new-old'] = 'পুরোনো হাতঘড়ি বনাম নতুন স্মার্টওয়াচ';
+  SAMPLE_SUBJECTS['compare-real-fake'] = 'নকল রুপার হার বনাম আসল সোনার সেট';
+  SAMPLE_SUBJECTS['compare-combo'] = 'এক কাপ চা বনাম কফি ও খেজুরের কম্বো';
+  SAMPLE_SUBJECTS['compare-diagonal'] = 'ডায়াগোনাল ভাগে ব্লেন্ডার বনাম এয়ার ফ্রায়ার';
+
+
+  /* Append comparison styles last so existing style ids/archetypes
+     stay unchanged. */
+  COMPARISON_RAW.forEach(function (r, i) {
+    var archetype = ARCHETYPE_KEYS[(i + 5) % ARCHETYPE_KEYS.length];
+    STYLES.push({
+      id: 'style-' + (STYLES.length + 1),
+      name: r[0],
+      category: 'কম্পারিজন',
+      comparison: true,
+      compareLayout: r[9],
+      leftLabel: r[10],
+      rightLabel: r[11],
+      pointsPerSide: r[12] || 0,
+      scene: r[1],
+      movement: r[2],
+      props: r[3],
+      mood: r[4],
+      composition: archetype,
+      archetype: archetype,
+      layout: 'premium comparison photo-card layout (' + r[9] + '): two clearly labelled sides, headline on top, tasteful VS element, clean split, no clutter',
+      headline: r[5],
+      keywords: r[6],
+      palette: PALETTES[r[7]],
+      priceSuggested: false,
+      sample: r[8],
+      fields: ['ব্র্যান্ড', 'প্রোডাক্টের নাম', 'দ্বিতীয় প্রোডাক্ট', 'বাম লেবেল', 'ডান লেবেল', 'হেডলাইন', 'সাব-লাইন']
     });
   });
 

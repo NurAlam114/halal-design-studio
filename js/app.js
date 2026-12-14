@@ -205,7 +205,7 @@
   /* ---------- style catalogue ---------- */
   /* Realistic finished-poster sample thumbnails: each style has an
      explicit sample whose subject matches its name/headline
-     (js/prompt-styles.js SAMPLE_MAP) — 124 styles, 124 distinct samples. */
+     (js/prompt-styles.js SAMPLE_MAP) — 136 styles, 136 distinct samples. */
   function sampleUrl(file) {
     var path = 'assets/samples/' + file + '.webp';
     return (window.DS_SAMPLE_DATA && window.DS_SAMPLE_DATA[path]) || path;
@@ -276,6 +276,18 @@
     $('selectedStyleTitle').textContent = style.name + ' · ' + style.category;
     $('selectedStyleMeta').textContent = 'মুড: ' + style.mood;
     $('selectedStylePreview').innerHTML = stylePreviewHTML(style);
+    /* comparison styles: show the two-side label fields with this
+       style's defaults (user can edit), and explain the two-photo
+       attach step */
+    $('compareFields').hidden = !style.comparison;
+    if (style.comparison) {
+      $('fLeftLabel').value = style.leftLabel || 'সাধারণটা';
+      $('fRightLabel').value = style.rightLabel || 'আমাদেরটা';
+    }
+    $('selectedStyleNote').textContent = style.comparison
+      ? 'কম্পারিজন কার্ডে থাকবে: দুই পাশে দুই প্রোডাক্ট, পরিষ্কার ভাগ আর দুই পাশের লেবেল, উপরে একটা হেডলাইন। তুলনা সৎভাবে হবে — অন্য পাশে ভুয়া মরিচা/ময়লা বসবে না, দুই প্রোডাক্টের আসল রঙই থাকবে।'
+      : 'ডিজাইনে থাকবে: বড় প্রোডাক্ট, একটা মুভমেন্ট (স্প্ল্যাশ/ধোঁয়া/আলো), প্রচুর ফাঁকা জায়গা, শুধু ব্র্যান্ড + হেডলাইন + সাব-লাইন। ফিচারের লিস্ট, ব্যাজ, ভিড়ভাট্টা — কিছুই না।';
+    renderLogoDownload();
     renderChips();
     renderStyles();
     markStale();
@@ -346,6 +358,9 @@
     return {
       brand: brand ? brand.name : '',
       product: $('fProduct').value,
+      product2: $('fProduct2').value,
+      leftLabel: $('fLeftLabel').value,
+      rightLabel: $('fRightLabel').value,
       headline: $('fHeadline').value,
       sub: $('fSub').value,
       halal: true, /* permanent — halal can never be switched off */
@@ -438,7 +453,9 @@
     $('commandState').textContent = variations.length > 1
       ? bn(variations.length) + 'টা আলাদা ডিজাইনের কমান্ড রেডি — একটা একটা করে কপি করুন, অথবা সব একসাথে'
       : 'রেডি — কপি করে ChatGPT-তে ছবিসহ পেস্ট করুন';
-    $('commandHint').textContent = (input.hasLogo
+    $('commandHint').textContent = (style.comparison
+      ? 'মনে রাখুন: কম্পারিজন কার্ডের জন্য কমান্ডের সাথে দুইটা প্রোডাক্টের ছবি' + (input.hasLogo ? ' আর আপনার লোগো — তিনটাই' : '') + ' অ্যাটাচ করতে হবে। প্রথম ছবিটা বাম/উপরের পাশে, দ্বিতীয় ছবিটা ডান/নিচের পাশে বসবে।'
+      : input.hasLogo
       ? 'মনে রাখুন: কমান্ডের সাথে প্রোডাক্টের ছবি আর আপনার লোগো — দুটোই অ্যাটাচ করতে হবে। লোগোটা নিচের “লোগো ডাউনলোড করুন” বাটন থেকে নামিয়ে নিন।'
       : 'মনে রাখুন: কমান্ডের সাথে প্রোডাক্টের ছবি অ্যাটাচ করতে হবে। ব্র্যান্ড সেটআপে লোগো দিলে ডিজাইনে আপনার আসল লোগোটাই প্রিমিয়ামভাবে বসবে।') +
       (variations.length > 1
@@ -539,12 +556,17 @@
     var btn = $('logoDownloadBtn');
     var hint = $('attachLogoHint');
     if (!btn || !hint) return;
+    var isCompare = !!(currentStyle() && currentStyle().comparison);
     if (brand && brand.logo) {
       btn.hidden = false;
-      hint.textContent = 'আপনার লোগো সেভ করা আছে: ChatGPT/Gemini-তে প্রোডাক্টের ছবির পাশাপাশি এই লোগোটাও অ্যাটাচ করুন — ডিজাইনে হুবহু এই লোগোটাই প্রিমিয়ামভাবে বসবে।';
+      hint.textContent = isCompare
+        ? 'কম্পারিজন কার্ড: ChatGPT/Gemini-তে দুইটা প্রোডাক্টের ছবি আর এই লোগো — তিনটাই অ্যাটাচ করুন। ডিজাইনে হুবহু এই লোগোটাই প্রিমিয়ামভাবে বসবে।'
+        : 'আপনার লোগো সেভ করা আছে: ChatGPT/Gemini-তে প্রোডাক্টের ছবির পাশাপাশি এই লোগোটাও অ্যাটাচ করুন — ডিজাইনে হুবহু এই লোগোটাই প্রিমিয়ামভাবে বসবে।';
     } else {
       btn.hidden = true;
-      hint.textContent = 'টিপস: ব্র্যান্ড সেটআপে লোগো সেভ করে রাখলে এখান থেকে ডাউনলোড করে প্রোডাক্টের ছবির সাথে অ্যাটাচ করতে পারবেন, আর ডিজাইনে আপনার আসল লোগোটাই বসবে।';
+      hint.textContent = isCompare
+        ? 'কম্পারিজন কার্ড: ChatGPT/Gemini-তে দুইটা প্রোডাক্টের ছবি অ্যাটাচ করুন — প্রথমটা বাম/উপরের পাশে, দ্বিতীয়টা ডান/নিচের পাশে বসবে।'
+        : 'টিপস: ব্র্যান্ড সেটআপে লোগো সেভ করে রাখলে এখান থেকে ডাউনলোড করে প্রোডাক্টের ছবির সাথে অ্যাটাচ করতে পারবেন, আর ডিজাইনে আপনার আসল লোগোটাই বসবে।';
     }
   }
   function downloadLogo() {
@@ -697,6 +719,9 @@
             $('fOldPrice').value = inp.oldPrice || '';
             $('fExtra').value = inp.extra || '';
             selectStyle(h.styleId, false);
+            if (inp.leftLabel) $('fLeftLabel').value = inp.leftLabel;
+            if (inp.rightLabel) $('fRightLabel').value = inp.rightLabel;
+            $('fProduct2').value = inp.product2 || '';
             updateHeadlineCount();
             var restored = (h.variations && h.variations.length)
               ? h.variations
@@ -816,7 +841,7 @@
       renderStyles(true);
     });
 
-    ['fProduct', 'fHeadline', 'fSub', 'fPrice', 'fOldPrice', 'fExtra'].forEach(function (id) {
+    ['fProduct', 'fProduct2', 'fLeftLabel', 'fRightLabel', 'fHeadline', 'fSub', 'fPrice', 'fOldPrice', 'fExtra'].forEach(function (id) {
       $(id).addEventListener('input', function () { markStale(); updateCaption(); });
     });
     /* product name drives headline/sub suggestions + placeholders live */
